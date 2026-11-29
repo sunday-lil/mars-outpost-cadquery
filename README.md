@@ -126,6 +126,7 @@ python mars_outpost.py
 |---|---|
 | `exports/mars_outpost.glb` | 原始 CAD 导出（CadQuery 生成） |
 | `exports/mars_outpost_v3.glb` | **最终模型**（69.0 MB，210 物体） |
+| `exports/mars_outpost_orbit.mp4` | **环绕动画** 8 s / 1920×1080 / 30 fps / 13.6 MB |
 | `exports/v3_hero.png` / `v3_ring.png` / `v3_site.png` | 白天三视 |
 | `exports/v3_dusk.png` / `v3_dusk_ring.png` | 黄昏版 |
 | `exports/结构仿真说明.md` | 结构与物理校核全文（含 QA 三轮记录） |
@@ -175,6 +176,34 @@ blender -b blender_work/habitat_final.blend -P blender_work/shots_v4.py
 | 提交时间 | 12 月中旬线上提交 |
 
 生成参赛文档：`.venv/Scripts/python.exe make_entry_docs.py`
+
+
+## 环境与版本
+
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| Blender | 5.3.0 | 建模收尾、渲染、导出 |
+| Python（`.venv`） | 3.12.14 | 项目专用环境，2026-09-05 创建 |
+| cadquery | **2.8.0** | 参数化建模核心（最新版） |
+| cadquery-ocp | **7.9.3.1.1** | OCCT 绑定；**不能升 8.0**，cadquery 2.8 的依赖写明 `<8.0` |
+| numpy / scipy | 2.5.5 / 1.18.1 | — |
+| pillow / python-docx | 13.0.0 / 1.2.0 | 生成参赛文档与缩图 |
+| trame / trame-server | 4.0.0 / 4.1.3 | cadquery 可视化子模块依赖 |
+| uv | **0.13.10** | 包管理，工程内副本 `_tools/uv.exe` |
+| ffmpeg | 系统安装 | 渲染 PNG 序列合成 MP4 |
+
+依赖锁定在 `requirements.txt`，回滚点 `requirements-before-2026-11-29.txt`：
+
+```powershell
+# 复现环境
+uv pip install -r requirements.txt --python .venv\Scripts\python.exe
+# 回滚到升级前
+uv pip install -r requirements-before-2026-11-29.txt --python .venv\Scripts\python.exe
+```
+
+> **OCP 8.0 说明**：`cadquery-ocp` 最新是 8.0.1.1.0（OCCT 8），但 cadquery 2.8.0 依赖写死 `<8.0`，
+> 装了会直接起不来。OCP 8 目前服务于 **build123d 0.13+** 与直接使用 OCCT 绑定的项目，
+> cadquery 需等下一版适配。
 
 ## 目录结构
 
