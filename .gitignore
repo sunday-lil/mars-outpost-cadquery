@@ -37,3 +37,7 @@ cadquery-llm-skill-main/
 # Blender 工作文件（只忽略大文件，脚本要入库）
 *.blend
 *.blend1
+
+# 本地参考资料与工具（体积大，不入库）
+参考资料/
+_tools/

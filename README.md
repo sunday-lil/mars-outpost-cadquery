@@ -175,3 +175,42 @@ blender -b blender_work/habitat_final.blend -P blender_work/shots_v4.py
 | 提交时间 | 12 月中旬线上提交 |
 
 生成参赛文档：`.venv/Scripts/python.exe make_entry_docs.py`
+
+## 目录结构
+
+```
+CD-CDITOR/
+├─ mars_outpost.py            CadQuery 参数化建模源码（1823 行，可重建整个基地）
+├─ make_docs.py               生成 作品创作说明.docx / 演示视频脚本.md
+├─ make_entry_docs.py         生成参赛版 作品创作说明_探秘火星逐梦太空.docx
+├─ README.md
+├─ blender_work/              高模与渲染脚本（27 个）+ habitat_final.blend（本地，不入库）
+│   ├─ v3_stage1/3/5/6/7/8.py 建模流水线：单位统一 → 地形 → 材质 → 细节 → 车辙 → 分组
+│   ├─ truss_build.py         桁架体系（轭环、滚轮、辐条桁架、发射塔、实验舱外挂桁架）
+│   ├─ ref_import.py          资料模块吸收（温室穹顶、ISRU、低温管路）
+│   ├─ detail_pass2.py        温室水培架与 ISRU 辅助系统
+│   ├─ realism_fix2/3.py      现实性修正（落地、作物重分布、重复件清理）
+│   ├─ crops_build2.py        程序化叶菜（弯曲叶片、滴灌、托架）
+│   ├─ structure_fix.py       结构合理性修正（静态轭环 + 回转支承）
+│   ├─ bug_hunt.py / 2 / 3    三轮共 29 项自动检查
+│   ├─ support_audit.py       支撑性审查（悬空几何）
+│   └─ shots_v3c/v4/dome2.py  出图；orbit_own.py 环绕动画
+├─ exports/                   产物（本地，不入库；技术文档除外）
+│   ├─ mars_outpost.glb       原始 CAD 导出（流水线输入）
+│   ├─ mars_outpost_v3.glb    最终模型 92 MB / 198 物体
+│   ├─ mars_outpost.step      通用交换格式 12 MB
+│   ├─ 赤星前哨_火星科研站.blend  Blender 工程 49 MB（参赛提交用）
+│   ├─ mars_outpost_orbit.mp4 环绕动画 8 s / 1080p30 / 13.6 MB
+│   ├─ v3_*/v4_*.png          11 张定片 1920×1080
+│   ├─ 结构仿真说明.md         结构与物理校核（17 节）
+│   └─ 作品创作说明_探秘火星逐梦太空.docx / 提交清单.md / QA 报告
+├─ 参考资料/                  本地，不入库
+│   ├─ 董的训练资料（感谢激情赞助）/新的/   教学素材 14 个 CadQuery 脚本 + 总装 GLTF
+│   ├─ 渲染参考/              render_driver.py、参考模型环绕片与抽帧
+│   ├─ 技能包/                cad-skill、cadquery-llm-skill-main
+│   └─ 规则/                  比赛规则、viewer.html
+└─ _tools/                    本地 uv 工具（不入库）
+```
+
+> 入库内容：建模与渲染脚本、技术文档、参赛文档、QA 报告。
+> 不入库：`.blend` / `.glb` / `.step` / 图片 / 视频 / `参考资料` / `_tools`。
