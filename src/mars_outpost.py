@@ -1339,6 +1339,12 @@ def build_hi_greenhouse(R_m=38.0, freq=2):
                   .translate((0, 0, -R * 1.5)))
              .translate((cx, cy, base_z)))
 
+    # 基础环梁（Ø2R，把赤道圈落到地面）+ 温室地坪
+    parts.append(cq.Workplane("XY").circle(R * 1.02).circle(R * 0.94)
+                 .extrude(0.8).translate((cx, cy, base_z)).val())
+    parts.append(cq.Workplane("XY").circle(R * 0.94)
+                 .extrude(0.4).translate((cx, cy, base_z)).val())
+
     # 三层水培架：6 条径向 × 3 层
     racks = []
     for k in range(6):

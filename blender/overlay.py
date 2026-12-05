@@ -113,9 +113,13 @@ def build_terrain():
     mat = bpy.data.materials.new("地形材质")
     mat.use_nodes = True
     nt = mat.node_tree
-    b = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(b.outputs["BSDF"], out.inputs["Surface"])
+    # 复用默认的 BSDF 与输出节点：
+    #   use_nodes=True 时 Blender 已经建好一对 Principled + Output，
+    #   如果这里再 new 一套，场景会连到两个输出，渲染仍走默认白材质（实测踩过）。
+    # 地形配色的取值：平地细尘 (0.42,0.20,0.10) ↔ 陡坡裸岩 (0.14,0.07,0.05)，
+    #   噪声叠加强度 0.10，避免整片过曝。
+    b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
     geo = nt.nodes.new("ShaderNodeNewGeometry")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
@@ -128,8 +132,8 @@ def build_terrain():
     ramp.color_ramp.elements[1].position = 0.45
     nt.links.new(inv.outputs["Value"], ramp.inputs["Fac"])
     mix = nt.nodes.new("ShaderNodeMixRGB")
-    mix.inputs["Color1"].default_value = (0.50, 0.26, 0.15, 1)
-    mix.inputs["Color2"].default_value = (0.19, 0.10, 0.075, 1)
+    mix.inputs["Color1"].default_value = (0.42, 0.20, 0.10, 1)
+    mix.inputs["Color2"].default_value = (0.14, 0.07, 0.05, 1)
     nt.links.new(ramp.outputs["Color"], mix.inputs["Fac"])
     nz = nt.nodes.new("ShaderNodeTexNoise")
     nz.inputs["Scale"].default_value = 0.45
@@ -137,7 +141,7 @@ def build_terrain():
     nt.links.new(geo.outputs["Position"], nz.inputs["Vector"])
     mix2 = nt.nodes.new("ShaderNodeMixRGB")
     mix2.blend_type = 'OVERLAY'
-    mix2.inputs["Fac"].default_value = 0.16
+    mix2.inputs["Fac"].default_value = 0.10
     nt.links.new(mix.outputs["Color"], mix2.inputs["Color1"])
     nt.links.new(nz.outputs["Color"], mix2.inputs["Color2"])
     nt.links.new(mix2.outputs["Color"], b.inputs["Base Color"])
