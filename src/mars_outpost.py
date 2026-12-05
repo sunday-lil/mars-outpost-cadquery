@@ -2660,17 +2660,19 @@ def build_entry_doc():
     bullet("抛物面：z = r²/(4f) 曲面 + 法兰圈 + 馈源喇叭")
     bullet("火星车：摇臂-转向架悬架用铰点约束求解，12 齿车轮按齿形阵列")
 
-    H("4.2 第二阶段：Blender 高模与仿真材质", 2)
-    P("把 GLB 导入 Blender 后，做四件事：统一单位放大、补结构细节、换仿真材质、布光渲染。")
+    H("4.2 第二阶段：Blender 只补两件 CAD 做不了的事", 2)
+    P("模型本体（全部结构、设施、材质）由 CadQuery 直接生成高模 GLB，共 32 个网格 / 235 万个三角面；"
+      "Blender 只负责 CAD 算不动的两件事——地形与叶菜，以及相机、灯光与出图。")
 
     table([
-        ["环节", "做法", "规模"],
-        ["单位统一", "全站乘 u = 3.125，尺寸/位置/间距同比缩放", "210 个物体"],
-        ["结构细节", "舷窗内筒与灯环、管箍、散热片、舱门、设备箱、管线、桁架、辙带", "新增 184 件"],
-        ["材质", "漆色 → 沿 Z 拉伸的污渍流痕 → 菲涅尔边缘磨损，金属度/粗糙度联动", "6 套材质"],
-        ["地形", "1200 m 高度场：4 层噪声 + 54 个撞击坑 + 风蚀波纹 + 砾石", "16 万顶点"],
-        ["光照", "太阳主光 + 暖色补光 + 冷色轮廓光 + 体积尘，AgX 色彩管理", "白天/黄昏两套"],
-    ], widths=[2.6, 9.8, 3.6])
+        ["环节", "谁做", "内容与规模"],
+        ["结构建模", "CadQuery", "轭环支承、4 座格构塔、24 个滚轮、回转支承、测地线温室、ISRU 站、管路、人物、车辙"],
+        ["材质与贴图", "CadQuery", "34 种材质 + 36 张程序化贴图（金属板/拉丝/玻璃/热变色/尘径等）"],
+        ["玻璃", "CadQuery 导出", "alphaMode=BLEND + KHR 透射，在任何查看器里都是透光玻璃"],
+        ["地形", "Blender", "1200 m 高度场、320×320 段（约 10 万顶点）、54 个撞击坑、坡度混合材质"],
+        ["叶菜", "Blender", "664 株 × 6–8 片叶，落在三层水培架上"],
+        ["相机与灯光", "Blender", "太阳主光 + 环境光，AgX 色彩管理，用于出图与动画"],
+    ], widths=[2.6, 3.4, 10.0])
 
     H("4.3 质量检查", 2)
     P("模型做完后我写了 4 个自动化检查脚本，一共 29 项检查，用来抓“人眼容易漏掉”的缺陷。")
@@ -2729,6 +2731,62 @@ def build_entry_doc():
     ], widths=[3.2, 7.4, 5.4])
 
     P("视频文件需 ≤ 50 MB、时长 ≤ 5 分钟，建议 1080p / H.264 编码。")
+
+    H("八、使用说明")
+
+    P("作品以可编辑源代码形式提交，运行只需两条命令。下面按“装环境 → 出模型 → 出渲染 → 改参数”的顺序说明。")
+
+    H("8.1 运行环境", 2)
+    table([
+        ["组件", "版本", "用途"],
+        ["Python", "3.12（项目自带 .venv）", "运行建模脚本"],
+        ["cadquery", "2.8.0", "参数化三维建模核心"],
+        ["cadquery-ocp", "7.9.3.1.1", "OpenCASCADE 内核绑定"],
+        ["python-docx / Pillow", "1.2.0 / 13.0.0", "生成参赛文档与插图"],
+        ["Blender", "5.3", "地形、叶菜、出图与动画"],
+    ], widths=[4.2, 5.4, 6.4])
+
+    H("8.2 一键生成模型", 2)
+    P("在项目根目录执行：")
+    P(".venv\\Scripts\\python.exe src\\mars_outpost.py")
+    P("约 60 秒后，exports/ 下得到：mars_outpost.glb（高模，32 网格 / 235 万面）、"
+      "mars_outpost.step（可编辑交换格式）、mars_outpost.stl（打印用）、"
+      "view_iso/top/front.svg（三视图）；docs/ 下重新生成本文档与演示脚本。")
+
+    H("8.3 叠加地形与叶菜", 2)
+    P("blender -b -P blender\\overlay.py")
+    P("脚本导入上面的 GLB，铺 1200 m 地形、在温室三层托盘上种 664 株叶菜，"
+      "保存工程到 blender/habitat_final.blend，并输出 exports/final_overview.png。"
+      "加 -- --anim 可继续输出 8 秒环绕动画帧。")
+
+    H("8.4 改参数（都在文件开头）", 2)
+    table([
+        ["想改什么", "改哪里", "参数示例"],
+        ["导出哪些格式", "src/mars_outpost.py「一、参数区」", "MAKE_STEP / MAKE_STL / MAKE_GLB / MAKE_SVG / MAKE_DOCS"],
+        ["居住环尺寸", "同上", "RING_R = 52.0、RING_TUBE = 13.0、RING_Z = 74.0"],
+        ["实验舱与光伏", "同上", "LAB_R、LAB_L、PANEL_N、SUN_ELEV"],
+        ["各设施落位", "同上", "POS_DOME / POS_LAB / POS_SOLAR"],
+        ["地形与叶菜", "blender/overlay.py「参数区」", "TERRAIN_SPAN、TERRAIN_SEG、CROP_TIER_Z、CROP_DENSITY"],
+    ], widths=[4.4, 6.2, 5.4])
+
+    H("8.5 常见问题", 2)
+    table([
+        ["现象", "原因与处理"],
+        ["提示找不到 cadquery", "用了系统 Python；改成本项目的 .venv\\Scripts\\python.exe"],
+        ["Blender 报 blender 不是内部命令", "用完整路径 \"C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe\""],
+        ["模型在查看器里躺着", "旧版导出是 Z 轴朝上；本版已按 glTF 规范转换为 Y 轴朝上"],
+        ["温室不透明", "玻璃材质需 alphaMode=BLEND；本版已内置，重跑建模即可"],
+        ["第一步覆盖了正在改的模型", "exports/mars_outpost.glb 既是产物又是第二步的输入，先跑建模再跑 Blender"],
+    ], widths=[5.0, 11.0])
+
+    H("8.6 提交物清单", 2)
+    table([
+        ["材料", "路径", "说明"],
+        ["可编辑源代码（必交）", "src/mars_outpost.py", "单文件，2700 行，含参数区/部件类/设施/导出/文档"],
+        ["可编辑模型（建议）", "exports/mars_outpost.step", "通用交换格式，SolidWorks/Fusion/FreeCAD 可开"],
+        ["作品创作说明（必交）", "docs/作品创作说明_探秘火星逐梦太空.docx", "本文档"],
+        ["演示视频（选交）", "exports/demo_video.mp4", "≤50 MB、≤5 分钟、1080p"],
+    ], widths=[4.4, 7.6, 4.0])
 
     doc.save(DOCX_OUT)
     print("已生成:", DOCX_OUT, os.path.getsize(DOCX_OUT), "字节")
