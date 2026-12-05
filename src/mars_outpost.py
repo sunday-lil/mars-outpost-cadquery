@@ -5,6 +5,82 @@
   参赛赛项：探秘火星逐梦太空（智能算法编程类 · 三维设计项目）
   参赛组别：初中组        建模软件：CadQuery（Python 参数化建模）
 ====================================================================
+
+  单文件工程：一个脚本出全部成果
+  ------------------------------
+      python src/mars_outpost.py            # 建模 + 导出 + 生成文档
+      python src/mars_outpost.py --no-docs  # 只建模导出，不生成 Word
+
+  输出
+      exports/  mars_outpost.step / .stl / .glb、view_*.svg、parabolic_dish_reflector.stl
+      docs/     作品创作说明_探秘火星逐梦太空.docx、演示视频脚本.md
+
+  代码分区（Ctrl+F 搜「══」可直接跳转）
+      一、参数区        所有可调数字与路径，改这里
+      二、通用工具      极坐标、斜杆、放样、复合体
+      三、部件类        管箍 / 舷窗 / 光伏阵 / 加强箍（可复用、可扩展）
+      四、材质表        glTF PBR 参数
+      五、设施建模      地形/穹顶/实验舱/廊道/光伏/通信塔/火星车/火箭/气象站/道路
+      六、装配          把设施拼成整站
+      七、导出          自写 glTF、SVG 三视图、STEP/STL
+      八、贴图          程序化生成 PNG（内嵌 GLB）
+      九、文档          参赛 Word 与演示脚本
+      十、主流程        一键串联
+====================================================================
+"""
+
+
+# ═════════════════════════════════════════════════════════════════════
+# 一、参数区（改这里，全站自动重建）
+# ═════════════════════════════════════════════════════════════════════
+import os
+import sys
+import time
+from pathlib import Path
+
+# 文档生成依赖（python-docx）
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+ROOT = Path(__file__).resolve().parent.parent      # 项目根目录
+OUT = ROOT / "exports"                             # 模型与图
+DOCS = ROOT / "docs"                               # 文档
+os.chdir(ROOT)                                     # 统一用相对路径
+OUT.mkdir(exist_ok=True)
+DOCS.mkdir(exist_ok=True)
+
+# ── 生成开关 ──
+MAKE_STEP = True          # 导出 STEP（可编辑）
+MAKE_STL = True           # 导出 STL（打印）
+MAKE_GLB = True           # 导出 GLB（渲染/网页）
+MAKE_SVG = True           # 导出三视图
+MAKE_DOCS = True          # 生成 Word 文档
+
+# ── 关键尺寸（其余尺寸在各设施函数顶部，同样集中）──
+BASE_R, BASE_H = 300, 14                  # 基座盘半径 / 厚度
+RING_R, RING_TUBE, RING_WALL = 52.0, 13.0, 1.6   # 居住环中心半径 / 管半径 / 壁厚
+RING_Z = 74.0                             # 环心高度
+LAB_R, LAB_L = 22, 60                     # 实验舱半径 / 长度
+PANEL_N = 5                               # 光伏板数量
+SUN_ELEV = 30                             # 太阳高度角（决定板面倾角）
+DISH_F, DISH_D = 45, 120                  # 抛物面焦距 / 口径
+X_BAND_FREQ = 8.4e9                       # X 波段频率
+
+# ── 场地坐标（各设施落位）──
+POS_DOME = (-12, 0)
+POS_LAB = (28, 0)
+POS_SOLAR = (-156, -190)
+
+# -*- coding: utf-8 -*-
+"""
+====================================================================
+  作品名称：《赤星前哨 · 火星科研站》(Mars Research Outpost)
+  参赛赛项：探秘火星逐梦太空（智能算法编程类 · 三维设计项目）
+  参赛组别：初中组        建模软件：CadQuery（Python 参数化建模）
+====================================================================
   设计理念
   --------
   以 2030 年代火星科考前哨站为蓝图，按功能分区构建有机连通的综合基地：
@@ -56,6 +132,7 @@
 """
 import json
 import math
+import time
 import random
 import re
 import struct
@@ -63,7 +140,6 @@ import zlib
 
 import cadquery as cq
 
-from parts import Collar, Hoop, Porthole, SolarArray
 
 # =====================================================================
 # 一、参数区（改这里, 全站自动重建）
@@ -1760,47 +1836,859 @@ def export_svg(compound, path, proj_dir, stroke="rgb(255,122,60)", bg="#0d1526")
 # =====================================================================
 # 七、程序入口: 建模 → STEP/GLB/STL/SVG 一键导出
 # =====================================================================
-if __name__ == "__main__":
-    import os
-    os.makedirs("exports", exist_ok=True)
 
+
+# ═════════════════════════════════════════════════════════════════════
+# 三、部件类（可复用、可扩展）
+# ═════════════════════════════════════════════════════════════════════
+class Part:
+    """所有部件的共同父类：提供「复制到另一个位置」的能力。"""
+
+    def __init__(self, center=(0.0, 0.0), z=0.0):
+        self.center = center          # 环心 (x, y)
+        self.z = z                    # 部件所在高度
+
+    def _polar(self, radius, angle_deg):
+        """极坐标 → 直角坐标（相对环心）"""
+        a = math.radians(angle_deg)
+        return (self.center[0] + radius * math.cos(a),
+                self.center[1] + radius * math.sin(a),
+                self.z)
+
+    def _angles(self, count, start_deg=0.0):
+        """把一整圈均分成 count 份，返回各角度"""
+        return [start_deg + i * 360.0 / count for i in range(count)]
+
+
+class Hoop(Part):
+    """环向管箍：套在环管外的一圈细圆环，用来把长管分成若干舱段。
+
+    改造前每个调用点都要写 5 个数字：
+        cq.Solid.makeTorus(R_TUBE + 0.9, 0.7).rotate(...).rotate(...).translate(...)
+    改造后尺寸只在这里写一次。
+    """
+
+    def __init__(self, major_r, tube_r, thickness=0.7, offset_r=0.9,
+                 z=0.0, center=(0.0, 0.0), count=12):
+        super().__init__(center, z)
+        self.major_r = major_r        # 环体的中心半径
+        self.tube_r = tube_r          # 环管半径
+        self.thickness = thickness    # 箍的截面半径
+        self.offset_r = offset_r      # 箍相对环管外壁的凸出量
+        self.count = count            # 均布数量
+
+    # ── 单个箍 ──
+    def at(self, angle_deg):
+        """在指定方位角造一道箍"""
+        r = self.tube_r + self.offset_r
+        pos = self._polar(self.major_r, angle_deg)
+        return (cq.Solid.makeTorus(r, self.thickness)
+                .rotate((0, 0, 0), (0, 1, 0), 90)          # 立起来，绕环管
+                .rotate((0, 0, 0), (0, 0, 1), angle_deg + 90)  # 转到该方位
+                .translate(pos))
+
+    # ── 一整圈 ──
+    def evenly(self, count=None, start_deg=0.0):
+        """均布 count 道箍（默认用构造时给的 count）"""
+        n = count or self.count
+        return [self.at(a) for a in self._angles(n, start_deg)]
+
+
+class Porthole(Part):
+    """舷窗：一个径向的通光孔 + 一圈金属窗框。
+
+    改造前要在循环里手写两段 long 链（圆柱孔 + 环面框），
+    每个数字都散在调用处。
+    """
+
+    def __init__(self, ring_r, hole_r=4.6, frame_major=5.2, frame_minor=0.6,
+                 z=0.0, center=(0.0, 0.0), depth_in=1.0, depth_out=0.6,
+                 count=8, start_deg=22.5):
+        super().__init__(center, z)
+        self.ring_r = ring_r              # 环体外缘半径
+        self.hole_r = hole_r              # 窗口半径
+        self.frame_major = frame_major    # 窗框环半径
+        self.frame_minor = frame_minor    # 窗框截面半径
+        self.depth_in = depth_in          # 孔向内伸入量
+        self.depth_out = depth_out        # 孔向外伸出量
+        self.count = count
+        self.start_deg = start_deg
+
+    # ── 通光孔（径向圆柱）──
+    def hole(self, angle_deg):
+        a = math.radians(angle_deg)
+        r0 = self.ring_r - self.depth_in
+        r1 = self.ring_r + self.depth_out
+        p0 = (r0 * math.cos(a) + self.center[0], r0 * math.sin(a) + self.center[1], self.z)
+        p1 = (r1 * math.cos(a) + self.center[0], r1 * math.sin(a) + self.center[1], self.z)
+        return strut(p0, p1, self.hole_r)
+
+    # ── 窗框（环面）──
+    def frame(self, angle_deg):
+        pos = self._polar(self.ring_r - 0.2, angle_deg)
+        return (cq.Solid.makeTorus(self.frame_major, self.frame_minor)
+                .rotate((0, 0, 0), (0, 1, 0), 90)
+                .rotate((0, 0, 0), (0, 0, 1), angle_deg)
+                .translate(pos))
+
+    # ── 一整圈 ──
+    def evenly(self, count=None, start_deg=None):
+        n = count or self.count
+        a0 = self.start_deg if start_deg is None else start_deg
+        angles = self._angles(n, a0)
+        return ([self.hole(a) for a in angles],
+                [self.frame(a) for a in angles])
+
+
+class SolarArray(Part):
+    """光伏板阵：每块 = 银色基板 + 蓝色电池片阵列 + 立柱，按倾角展开。
+
+    改造前 build_solar() 里 3 个长链 + 3 个常量散在循环里。
+    """
+
+    def __init__(self, w=46.0, l=70.0, n=5, tilt_deg=60.0, base_z=26.0,
+                 gap=12.0, board_t=3.0,
+                 cells_per_row=5, cells_per_col=8,
+                 cell_dx=8.0, cell_dy=8.4, cell_size=(6.4, 7.2, 1.2),
+                 post_r=3.0, center=(0.0, 0.0)):
+        super().__init__(center, 0.0)
+        self.w, self.l, self.n = w, l, n
+        self.tilt = tilt_deg
+        self.base_z = base_z
+        self.gap = gap
+        self.board_t = board_t
+        self.cells_per_row, self.cells_per_col = cells_per_row, cells_per_col
+        self.cell_dx, self.cell_dy = cell_dx, cell_dy
+        self.cell_size = cell_size
+        self.post_r = post_r
+
+    def board(self, index):
+        """第 index 块银色基板"""
+        x = index * (self.w + self.gap)
+        return (cq.Workplane("XY").box(self.w, self.l, self.board_t)
+                .translate((0, self.l / 2, self.board_t / 2))
+                .rotate((0, 0, 0), (1, 0, 0), self.tilt)
+                .translate((x, 0, self.base_z)))
+
+    def cells(self, index):
+        """第 index 块板上的电池片阵列"""
+        x = index * (self.w + self.gap)
+        cx, cy, cz = self.cell_size
+        return (cq.Workplane("XY").workplane(offset=self.board_t)
+                .center(0, self.l / 2)
+                .rarray(self.cell_dx, self.cell_dy, self.cells_per_row, self.cells_per_col)
+                .box(cx, cy, cz)
+                .rotate((0, 0, 0), (1, 0, 0), self.tilt)
+                .translate((x, 0, self.base_z)))
+
+    def post(self, index):
+        """第 index 块板的立柱（在板根正下方）"""
+        x = index * (self.w + self.gap)
+        return (cq.Workplane("XY").circle(self.post_r)
+                .extrude(self.base_z)
+                .translate((x, 0, 0)))
+
+    def build(self):
+        """一次造出全阵：返回 (电池片组, 边框+立柱组)"""
+        panels = [self.cells(i) for i in range(self.n)]
+        frames = []
+        for i in range(self.n):
+            frames.append(self.board(i))
+            frames.append(self.post(i))
+        return panels, frames
+
+
+class Collar(Part):
+    """加强箍（厚壁短圆筒）：套在圆柱舱段外面的一圈加强环。
+
+    实验舱、火箭等圆柱体都用到，尺寸不同但做法一致。
+    """
+
+    def __init__(self, body_r, collar_h=5.0, wall=2.5, axis="Y", center=(0.0, 0.0), z=0.0):
+        super().__init__(center, z)
+        self.body_r = body_r
+        self.collar_h = collar_h
+        self.wall = wall
+        self.axis = axis
+
+    def at(self, offset_along_axis):
+        """在沿轴 offset 处造一道箍"""
+        plane = "YZ" if self.axis == "Y" else "XZ"
+        outer = self.body_r + self.wall
+        ring = (cq.Workplane(plane)
+                .circle(outer).circle(self.body_r)
+                .extrude(self.collar_h))
+        if self.axis == "Y":
+            return ring.translate((offset_along_axis, 0, 0))
+        return ring.translate((0, 0, offset_along_axis))
+
+
+# ═════════════════════════════════════════════════════════════════════
+# 九、文档生成
+# ═════════════════════════════════════════════════════════════════════
+
+def build_entry_doc():
+    """（自动合并自原独立脚本）"""
+    # -*- coding: utf-8 -*-
+    """生成参赛必交文档：Word 版《作品创作说明》。
+
+    赛事：河北省中小学「人工智能 +」科学教育实践活动 · 探秘火星逐梦太空（三维设计项目）
+    要求：可编辑三维模型源文件 + Word 版作品创作说明（设计理念、作品介绍）
+    """
+
+
+
+
+
+
+
+
+    HERE = str(ROOT)
+    EXPORTS = str(OUT)
+    DOCX_OUT = str(DOCS / "作品创作说明_探秘火星逐梦太空.docx")
+
+    DARK = RGBColor(0x1F, 0x33, 0x46)
+    ACCENT = RGBColor(0xB4, 0x5F, 0x2A)
+
+    doc = Document()
+
+    # ── 页面与默认字体 ──
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
+    sec.left_margin = sec.right_margin = Cm(2.4)
+    sec.top_margin = sec.bottom_margin = Cm(2.2)
+
+    style = doc.styles["Normal"]
+    style.font.name = "宋体"
+    style.font.size = Pt(10.5)
+    style.element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
+    style.paragraph_format.line_spacing = 1.55
+    style.paragraph_format.space_after = Pt(4)
+
+
+    def H(text, level=1):
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(14 if level == 1 else 10)
+        p.paragraph_format.space_after = Pt(6)
+        r = p.add_run(text)
+        r.font.name = "微软雅黑"
+        r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
+        r.font.size = Pt(16 if level == 1 else 12.5)
+        r.font.bold = True
+        r.font.color.rgb = ACCENT if level == 1 else DARK
+        return p
+
+
+    def P(text, indent=True, size=10.5, bold=False, color=None, align=None):
+        p = doc.add_paragraph()
+        if indent:
+            p.paragraph_format.first_line_indent = Pt(21)
+        if align is not None:
+            p.alignment = align
+        r = p.add_run(text)
+        r.font.size = Pt(size)
+        r.font.bold = bold
+        if color:
+            r.font.color.rgb = color
+        return p
+
+
+    def bullet(text):
+        p = doc.add_paragraph(style="List Bullet")
+        p.paragraph_format.line_spacing = 1.45
+        r = p.add_run(text)
+        r.font.size = Pt(10.5)
+        return p
+
+
+    def table(rows, widths=None, header=True):
+        t = doc.add_table(rows=0, cols=len(rows[0]))
+        t.style = "Table Grid"
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        for i, row in enumerate(rows):
+            cells = t.add_row().cells
+            for j, val in enumerate(row):
+                cells[j].text = ""
+                para = cells[j].paragraphs[0]
+                para.paragraph_format.line_spacing = 1.25
+                para.paragraph_format.space_after = Pt(1)
+                r = para.add_run(str(val))
+                r.font.size = Pt(9.5)
+                if i == 0 and header:
+                    r.font.bold = True
+                    para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if widths:
+            for j, w in enumerate(widths):
+                for row in t.rows:
+                    row.cells[j].width = Cm(w)
+        return t
+
+
+    DIMG = str(OUT / "_docimg")
+    os.makedirs(DIMG, exist_ok=True)
+
+
+    def _small(path, max_w=1500):
+        """插入前压到 1500 px 宽，控制 docx 体积"""
+        from PIL import Image
+        out = os.path.join(DIMG, os.path.basename(path).replace(".png", ".jpg"))
+        if not os.path.exists(out):
+            im = Image.open(path).convert("RGB")
+            if im.width > max_w:
+                im = im.resize((max_w, round(im.height * max_w / im.width)), Image.LANCZOS)
+            im.save(out, "JPEG", quality=86, optimize=True)
+        return out
+
+
+    def figure(path, caption, width=15.5):
+        if not os.path.exists(path):
+            return
+        doc.add_picture(_small(path), width=Cm(width))
+        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cap = doc.add_paragraph()
+        cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = cap.add_run(caption)
+        r.font.size = Pt(9)
+        r.font.color.rgb = RGBColor(0x60, 0x60, 0x60)
+
+
+    # ══════════ 封面 ══════════
+    for _ in range(2):
+        doc.add_paragraph()
+    t = doc.add_paragraph()
+    t.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = t.add_run("作品创作说明")
+    r.font.name = "微软雅黑"
+    r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
+    r.font.size = Pt(30)
+    r.font.bold = True
+    r.font.color.rgb = ACCENT
+
+    sub = doc.add_paragraph()
+    sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = sub.add_run("赤星前哨 · 火星科研站")
+    r.font.name = "微软雅黑"
+    r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
+    r.font.size = Pt(20)
+    r.font.color.rgb = DARK
+
+    sub2 = doc.add_paragraph()
+    sub2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = sub2.add_run("—— 探秘火星逐梦太空 · 三维设计项目（初中组）")
+    r.font.size = Pt(12)
+    r.font.color.rgb = RGBColor(0x70, 0x70, 0x70)
+
+    for _ in range(3):
+        doc.add_paragraph()
+
+    figure(os.path.join(EXPORTS, "v3_hero.png"), "作品效果图：赤星前哨主视图", 16.0)
+
+    for _ in range(2):
+        doc.add_paragraph()
+
+    info = doc.add_table(rows=0, cols=2)
+    info.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for k, v in (("作品名称", "赤星前哨 · 火星科研站"),
+                 ("参赛组别", "初中组（7–9 年级）"),
+                 ("参赛赛项", "探秘火星逐梦太空 · 三维设计项目"),
+                 ("作品类型", "三维模型 + 代码编程综合制作"),
+                 ("姓名", "＿＿＿＿＿＿＿＿"),
+                 ("学校", "＿＿＿＿＿＿＿＿"),
+                 ("指导教师", "＿＿＿＿＿＿＿＿"),
+                 ("提交日期", "＿＿＿＿年＿＿月＿＿日")):
+        cells = info.add_row().cells
+        cells[0].text = ""
+        cells[1].text = ""
+        r0 = cells[0].paragraphs[0].add_run(k)
+        r0.font.size = Pt(12)
+        r0.font.bold = True
+        r1 = cells[1].paragraphs[0].add_run(v)
+        r1.font.size = Pt(12)
+        cells[0].width = Cm(4.0)
+        cells[1].width = Cm(8.5)
+
+    doc.add_page_break()
+
+    # ══════════ 一、设计理念 ══════════
+    H("一、设计理念")
+
+    P("火星是人类最可能踏上的第二颗行星。载人登陆之后，第一件要解决的问题不是“能不能到”，"
+      "而是“怎么活得下去”——低重力会让骨骼与肌肉持续流失，稀薄大气挡不住宇宙射线，"
+      "红色尘暴每隔几年就会笼罩全球。因此我把作品的核心命题定为："
+      "用一套可自我循环的基地，回答“人在火星上如何长期生存”。")
+
+    P("围绕这个命题，我提炼出四条设计原则，它们决定了后面每一个结构和参数：")
+
+    bullet("低重力必须被“制造”出来。火星表面重力只有地球的 38%，长期生活会导致骨密度下降。"
+           "我采用旋转居住环，用离心加速度补足到 1 g 火星标准（3.72 m/s²），让居住舱内的体感接近地球。")
+
+    bullet("能源必须冗余。火星日照强度只有地球的 43%，且尘暴可遮挡阳光数周。"
+           "所以能源区采用可调倾角的太阳能阵，倾角随太阳高度角自动调整；阵面分组，单组故障不影响全站。")
+
+    bullet("通信必须直达地球。火星与地球单程通信延迟 3–22 分钟，深空天线必须大口径、高增益，"
+           "并具备独立的俯仰/方位调节能力，因此单独设置 Ø26 m 抛物面天线与馈源支撑结构。")
+
+    bullet("返回能力必须保留。前哨站不是单程票，必须有一座可以返回的运载火箭与配套发射塔架，"
+           "这决定了发射区与主基地之间要留出足够的安全距离。")
+
+    P("在美学上，我刻意避开“堆满管线的科幻风”，转而追求“工程可信感”："
+      "所有结构都能在现实工程手册里找到原型——Stanford Torus 居住环、ISS 式加压舱段、"
+      "好奇号式摇臂悬架火星车、Vega 式桁架发射塔。颜色只用火星尘埃的赭红与设备金属的冷灰，"
+      "让作品看起来像是真的建在火星上，而不是画出来的。")
+
+    # ══════════ 二、作品介绍 ══════════
+    H("二、作品介绍")
+
+    P("《赤星前哨》是一个完整的火星科考前哨站三维模型，按功能划分为六个区，由地表车辙道路串联成一个有机整体。")
+
+    figure(os.path.join(EXPORTS, "v3_site.png"), "图 1  全站俯瞰：六个功能分区与连接道路", 16.0)
+
+    H("2.1 分区构成", 2)
+
+    table([
+        ["分区", "主要构成", "设计要点"],
+        ["核心科研区", "旋转居住环 + 科研实验舱 + 加压廊道",
+         "环体外径 81.2 m，环心半径 33.2 m，环管 Ø14.8 m；12 道管箍、16 扇真挖孔舷窗；中央轮毂 + 6 根辐条"],
+        ["能源区", "可调倾角太阳能阵", "倾角 = 90° − 太阳高度角，自动对日；银框 + 蓝片阵列，分组冗余"],
+        ["通信区", "深空通信塔 + Ø26 m 抛物面天线", "三柱桁架塔身；抛物面按 z = r²/(4f) 生成；馈源喇叭 + 三腿支撑"],
+        ["发射区", "着陆平台 + 返回火箭 + 动力段", "八角平台；火箭含整流罩、24 槽散热格栅、收敛-扩张喷管"],
+        ["探测区", "六轮火星车", "摇臂-转向架悬架 + 差速横杆；桅杆双目 + 高增益天线 + 采样机械臂"],
+        ["环境监测区", "综合气象站", "主桅杆 + 三杯风速计 + 斯蒂文森百叶箱（温/湿/压探头）"],
+        ["连接网络", "车辙道路", "5 条双轨辙带（轨距 2.8 m）+ 5 块 12×8 m 门口铺装"],
+        ["生态区（新增）", "测地线穹顶温室", "Ø76 m 测地线桁架 + 透光膜 + 舱内作物（减面后 9.2 万面）"],
+        ["原位资源区（新增）", "ISRU 制氧/推进剂站", "Ø80 m 站点：制氧塔 + LOX/LCH4 储罐 + 6 段低温管路接到着陆平台"],
+    ], widths=[2.6, 5.4, 8.0])
+
+    H("2.2 尺度与单位", 2)
+
+    P("为了让所有设施处在同一个物理尺度下，我设定统一单位 u = 3.125（模型 1 mm 对应实际 0.625 m），"
+      "全站尺寸、位置、间距同比放大，结构之间的相对方位保持不变。")
+
+    table([
+        ["项目", "数值", "项目", "数值"],
+        ["居住环外径", "81.2 m", "环心半径 R", "33.2 m"],
+        ["环管直径", "14.8 m", "返回火箭高度", "131 m"],
+        ["科研实验舱", "115 × 43 m", "火星车", "37 × 30 m"],
+        ["场地地形", "1200 × 1200 m", "场平垫半径", "420 m"],
+    ], widths=[4.2, 3.6, 4.2, 3.6])
+
+    figure(os.path.join(EXPORTS, "v3_ring.png"), "图 2  旋转居住环：真挖孔舷窗、内筒与舱内灯环、12 道管箍", 15.0)
+
+    H("2.3 旋转居住环", 2)
+
+    P("居住环是整个作品的技术核心。它是一个 Stanford Torus 式中空环壳，绕中央轮毂自转，"
+      "环内壁的向心加速度就是人工重力。为了让舷窗不是“贴上去的贴纸”，"
+      "我在环壁上用布尔运算真正挖穿了 16 个圆孔，每个孔配内外法兰与一段 Ø4.4 m × 13 m 的内筒，"
+      "筒底加了一圈自发光灯环——从外面看进去能看到筒壁和暖光，像真正的舱窗。")
+
+    figure(os.path.join(EXPORTS, "v3_dusk.png"), "图 3  黄昏视角：低角度阳光下拉长的影子与亮起的舷窗灯", 16.0)
+
+    H("2.4 桁架体系", 2)
+
+    P("为了让“结构”经得起看，我把承力体系全部改成桁架：4 座格构支撑塔（4 肢 + 每节间 X 撑 + 节点球 + 节点板）、"
+      "6 根辐条桁架（把原有辐条管包在方形桁架里，与 Stanford Torus 的“tube inside a truss”做法一致）、"
+      "发射服务塔（14 节间 + 平台 + 爬梯）、实验舱外挂桁架（环箍 + 纵桁 + 斜撑）、天线背架（径向 + 环向）。")
+
+    P("杆件尺寸按 Euler 屈曲反推而不是凭感觉：主肢 Ø1400 钢管、长细比 λ = 167，"
+      "σ_cr = π²E/λ² = 74 MPa，工作应力 35 MPa，安全系数 2.1；斜撑 Ø420，节点球 Ø550，"
+      "节点板按资料公式 L/50 + L_member/1250 取 1.8 m。", indent=True)
+
+    figure(os.path.join(EXPORTS, "v4_dome.png"), "图 4  测地线穹顶温室：桁架骨架 + 透光膜 + 舱内作物", 15.0)
+
+    # ══════════ 三、科学性与物理校核 ══════════
+    H("三、科学性与物理校核")
+
+    P("作品的每一个关键尺寸都不是“看着差不多”，而是先算后建。以下计算全部基于实测几何。")
+
+    H("3.1 人工重力", 2)
+    P("环缘向心加速度：a = ω²R。要让环缘达到 1 g 火星标准（3.72 m/s²），"
+      "所需角速度为 ω = √(a/R) = √(3.72 / 33.2) = 0.335 rad/s，即 3.20 rpm。", indent=True)
+
+    table([
+        ["位置", "半径", "向心加速度", "相当于"],
+        ["环外壁", "40.6 m", "4.55 m/s²", "1.22 g 火星"],
+        ["环中心线", "33.2 m", "3.72 m/s²", "1.00 g 火星"],
+        ["环内壁", "25.8 m", "2.90 m/s²", "0.78 g 火星"],
+    ], widths=[4.0, 3.5, 4.0, 3.5])
+
+    P("横向重力梯度 1.65 m/s²，说明环管截面相对半径偏粗；若要更均匀，应加大 R 或减小管径。")
+
+    H("3.2 结构强度与屈曲", 2)
+    P("环向应力 σ = ρ·a·R = 7850 × 3.72 × 33.2 = 0.97 MPa。Q355 钢屈服强度 355 MPa，"
+      "安全系数 366——强度远不是控制项。")
+    P("真正的控制项是薄壁屈曲：σ_cr = 0.6·E·t/R。取 60 mm 壁板时 σ_cr = 232 MPa，"
+      "仍远大于 0.97 MPa，说明壁厚主要由气密与局部刚度决定，而不是强度。")
+
+    H("3.3 地基承载", 2)
+    P("环体甲板按 3 kPa 恒活载估算，总重约 28 MN。火星壤容许承载力约 80 kPa，"
+      "需要 350 m² 承压面积；实际布置 4 座 Ø25 m 垫板，共 1960 m²，安全系数 5.6。")
+
+    H("3.4 尘暴风载", 2)
+    P("火星尘暴动压约 0.4 kPa，环体迎风面积约 1300 m²，水平力 0.52 MN，"
+      "对 46 m 高的环面产生 24 MN·m 倾覆力矩；4 座垫板的抗倾覆能力约 700 MN·m，安全系数 29。")
+
+    H("3.5 参数汇总", 2)
+    table([
+        ["校核项", "公式", "结果", "判定"],
+        ["自转速度", "ω = √(a/R)", "3.20 rpm", "✓ 满足 1 g 火星"],
+        ["环向应力", "σ = ρaR", "0.97 MPa", "✓ 安全系数 366"],
+        ["屈曲应力", "σ_cr = 0.6Et/R", "232 MPa（t=60 mm）", "✓ 屈曲非控制项"],
+        ["甲板拉力", "T = pR", "1.17 MN", "✓"],
+        ["地基承载", "A = W/q", "需 350 m²，实给 1960 m²", "✓ 安全系数 5.6"],
+        ["抗倾覆", "M = F·h", "24 MN·m vs 700 MN·m", "✓ 安全系数 29"],
+    ], widths=[3.4, 4.4, 4.6, 4.6])
+
+    # ══════════ 四、技术实现 ══════════
+    H("四、技术实现")
+
+    P("作品采用“代码建模 + 高模精修”的双阶段流程，两个阶段都保留了可编辑源文件。")
+
+    H("4.1 第一阶段：CadQuery 参数化建模", 2)
+    P("整个基地由 Python 脚本 `mars_outpost.py`（1823 行）参数化生成。所有结构都由参数驱动："
+      "环半径、管径、辐条数量、舱段长度、火箭级数、太阳能板倾角……修改参数即可重建模型。"
+      "这一阶段输出 STEP（通用可编辑格式）与 GLB（用于渲染）。")
+
+    bullet("环壳：圆角矩形截面绕轴旋转 360°，布尔挖出舷窗孔与对接口")
+    bullet("廊道：样条曲线扫掠圆管，两端做收口")
+    bullet("抛物面：z = r²/(4f) 曲面 + 法兰圈 + 馈源喇叭")
+    bullet("火星车：摇臂-转向架悬架用铰点约束求解，12 齿车轮按齿形阵列")
+
+    H("4.2 第二阶段：Blender 高模与仿真材质", 2)
+    P("把 GLB 导入 Blender 后，做四件事：统一单位放大、补结构细节、换仿真材质、布光渲染。")
+
+    table([
+        ["环节", "做法", "规模"],
+        ["单位统一", "全站乘 u = 3.125，尺寸/位置/间距同比缩放", "210 个物体"],
+        ["结构细节", "舷窗内筒与灯环、管箍、散热片、舱门、设备箱、管线、桁架、辙带", "新增 184 件"],
+        ["材质", "漆色 → 沿 Z 拉伸的污渍流痕 → 菲涅尔边缘磨损，金属度/粗糙度联动", "6 套材质"],
+        ["地形", "1200 m 高度场：4 层噪声 + 54 个撞击坑 + 风蚀波纹 + 砾石", "16 万顶点"],
+        ["光照", "太阳主光 + 暖色补光 + 冷色轮廓光 + 体积尘，AgX 色彩管理", "白天/黄昏两套"],
+    ], widths=[2.6, 9.8, 3.6])
+
+    H("4.3 质量检查", 2)
+    P("模型做完后我写了 4 个自动化检查脚本，一共 29 项检查，用来抓“人眼容易漏掉”的缺陷。")
+
+    table([
+        ["轮次", "检查内容", "发现 → 修复"],
+        ["第一轮（22 项）", "零面积面、重复顶点、松散几何、法线、陷地、悬空、重叠件、材质槽、命名、相机",
+         "379 → 33"],
+        ["第二轮（4 项）", "三角级自相交、UV 覆盖、拓扑一致性、渲染一致性", "5 类真实缺陷已修，自相交 92 → 11"],
+        ["第三轮（3 项）", "孤岛翻转面、弦高误差、倒角超限、同材质色差", "翻转面 132 → 0，弦高 0 超标，色差 0.00"],
+    ], widths=[3.4, 8.6, 4.0])
+
+    P("吸收外部资料后，又对新引入的 13 个模块补做了退化面清理与 UV 重建，缺陷数保持为 0。")
+
+    P("第三轮里还做了一次受控实验：同一材质、同朝向的两块平板，渲染色差为 0.00；"
+      "换成不同朝向则相差 28.89。这证明材质本身是一致的，之前的色差来自光照角度——"
+      "如果没有这个实验，我会误改材质。")
+
+    # ══════════ 五、源文件说明 ══════════
+    H("五、可编辑源文件说明")
+
+    P("提交的可编辑源文件包含三层，任选其一即可继续编辑：")
+
+    table([
+        ["文件", "格式", "用途", "编辑方式"],
+        ["mars_outpost.py", "Python 源码", "参数化重建整个基地", "修改参数后运行 CadQuery 即可重新生成"],
+        ["mars_outpost.step", "STEP（AP214）", "通用三维交换格式", "SolidWorks / Fusion / Inventor / FreeCAD / Rhino 可直接打开编辑"],
+        ["赤星前哨_火星科研站.blend", "Blender 工程", "高模、材质、灯光、相机", "Blender 5.3 打开，按集合分组编辑"],
+        ["mars_outpost_v3.glb", "glTF 2.0", "网页/引擎查看", "Three.js / Unity / UE / Windows 3D 查看器"],
+    ], widths=[5.6, 3.2, 5.4, 1.8 + 1.8])
+
+    P("模型按集合分为 6 组，方便定位：00_ENV_环境、01_CORE_原始设施、02_STR_结构件、"
+      "03_FAC_设施细节、04_REF_人物参照、05_TCK_车辙道路。")
+
+    # ══════════ 六、创新点 ══════════
+    H("六、创新点")
+
+    bullet("先算后建：环半径、壁厚、垫板面积都由公式反推，不是凭感觉调尺寸。")
+    bullet("真挖孔舷窗：用布尔运算真正挖穿环壁并加内筒与灯环，而不是贴一张黑色圆片。")
+    bullet("程序化地形：4 层噪声叠加 54 个撞击坑，再用坡度遮罩混合尘与岩，1.2 km 地形一次生成。")
+    bullet("受控实验纠错：用同材质同朝向的对照实验，证明色差来自光照而非材质，避免误改。")
+    bullet("全流程可复现：从 CAD 参数到渲染，每一步都有脚本，任何人可以重跑出同样的结果。")
+
+    # ══════════ 七、演示视频（选交）══════
+    H("七、演示视频（选交）")
+
+    P("如提交演示视频，建议 3 分钟，节奏如下：")
+    table([
+        ["时间", "画面", "解说要点"],
+        ["0:00–0:20", "火星地平线推近，基地全貌浮现", "作品名称与命题：人在火星如何长期生存"],
+        ["0:20–1:00", "环绕居住环，特写舷窗与管箍", "旋转产生人工重力，3.20 rpm 补足 1 g 火星"],
+        ["1:00–1:40", "实验舱、廊道、车辙道路", "模块化加压舱段与地表交通网络"],
+        ["1:40–2:20", "火箭、塔架、太阳能阵、天线", "返回能力、能源冗余、深空通信"],
+        ["2:20–2:50", "黄昏转夜景，舷窗灯亮起", "昼夜循环下的能源与照明设计"],
+        ["2:50–3:00", "字幕：参数与致谢", "关键参数一览"],
+    ], widths=[3.2, 7.4, 5.4])
+
+    P("视频文件需 ≤ 50 MB、时长 ≤ 5 分钟，建议 1080p / H.264 编码。")
+
+    doc.save(DOCX_OUT)
+    print("已生成:", DOCX_OUT, os.path.getsize(DOCX_OUT), "字节")
+
+def build_plan_docs():
+    """（自动合并自原独立脚本）"""
+    # -*- coding: utf-8 -*-
+    """一键生成参赛文档: 《作品创作说明.docx》 + 《演示视频脚本.md》。
+
+    铁律: 每次修改 mars_outpost.py 后必须重跑本脚本, 保持文档与模型同步。
+    用法: python make_docs.py
+    """
+
+
+
+
+
+
+    # ---------------------------------------------------------------- 参数区
+    WORKS = "赤星前哨 · 火星科研站"
+    EVENT = "探秘火星逐梦太空（智能算法编程类 · 三维设计项目）"
+    GROUP = "初中组"
+    SOFTWARE = "CadQuery 2.8（Python 参数化三维建模）"
+
+    ALGO_TABLE = [
+        ("三角函数定向", "strut() 两点斜杆", "通讯塔支柱、火星车悬架、火箭着陆腿、天线馈源支撑臂的空间姿态计算"),
+        ("椭圆参数方程", "ell_arc() 采样 → 旋转", "火箭整流罩曲面，规避样条大弧内凹"),
+        ("抛物线方程", "z = r²/(4f)", "深空通讯塔抛物面天线曲面，旋转成型"),
+        ("多截面放样(loft)", "两圆截面 .loft()", "焦点馈源喇叭锥台（内含谐振腔）+ 根粗端细的三根锥形支撑臂"),
+        ("随机数(固定种子)", "random.Random(2026)", "火星岩石撒布，可复现的伪随机地形"),
+        ("极坐标变换", "polar() 放置算法 / 60° 辐条矩阵", "舷窗/支腿/风速计/着陆灯等圆形阵列；6 根矩形空心通行辐条绕中心气闸塔 60° 均布"),
+        ("入射角算法", "倾角 = 90° − 太阳高度角", "太阳能翼阵自动对日，参数联动重建"),
+        ("循环与判断", "for / if / all()", "零件阵列、岩石禁布区碰撞检测"),
+        ("向量叉积与归一化", "smooth_normals() 顶点法线", "面法线叉积累加到顶点后归一化，驱动 PBR 光照反射高光"),
+        ("分形噪声(fBm)", "_fbm() 多倍频噪声叠加", "14 种程序化纹理：火星地表/金属面板/太阳能板/火星车漆/居住环蒙皮/玻璃等"),
+        ("向心加速度(人工重力)", "a = ω²R = g", "旋转居住环自转产生人工重力；R=33.2 m 时补足火星重力(3.72 m/s²)需 3.20 RPM，环向应力 σ=ρaR=0.97 MPa"),
+        ("余弦定理逆解(IK)", "calculate_inverse_kinematics() 反求肩/肘角", "火星车采样机械臂按目标点自动摆位；calculate_forward_kinematics() 正解复核末端坐标"),
+        ("函数封装与复用", "11 个工具函数 + 10 个部件函数", "全站模块化，总装仅一个循环"),
+    ]
+
+    ARCH_TABLE = [
+        ("参数区", "全站尺寸/太阳高度角/天线仰角集中管理，改一处全站重建"),
+        ("工具函数层", "polar / strut / flat_link / post / revolve_z / ell_arc / compound_of / mat_of / create_arm_base / create_arm_segment / create_sampling_claw"),
+        ("部件建模层", "10 个 build 函数，统一返回 [(材质名, 实体)] 列表"),
+        ("材质表 MATERIALS", "26 种 PBR 材质：基色/金属度/粗糙度/自发光"),
+        ("程序化纹理层", "14 个纹理生成器 + 4 张粗糙度贴图，全部 26 种材质都有 baseColor 贴图"),
+        ("法线计算 smooth_normals", "面法线叉积累加归一化 → 平滑顶点法线（纯数学实现）"),
+        ("总装层", "build_scene() 一个循环完成全部装配与配色"),
+        ("导出层", "STEP / GLB（自写 glTF 导出器：法线+灯光+纹理）/ STL / SVG 三视图"),
+    ]
+
+    LIGHTS_DESC = (
+        "GLB 内置 KHR_lights_punctual 灯光系统：太阳方向光（暖白 2.8 坎德拉）"
+        "从东南上方斜照 + 冷色补光点光源，Blender 打开即有火星午后的光照氛围；"
+        "配合 26 种 PBR 材质、平滑顶点法线与 14 种程序化纹理，金属火箭、玻璃舷窗、"
+        "自发光信标的反射高光真实呈现——全部由 Python 标准库（json+struct+zlib）"
+        "直接打包，未借助任何第三方 3D 库。")
+
+    SYSTEMS = [
+        ("火星地形基座", "两层圆台 + 3 座大环形山 + 36 处随机坑洼鼓包（半埋浅球+微型环形山，种子固定可复现）+ 20 颗岩石 + 40 颗碎石"),
+        ("主旋转居住环", "Stanford Torus 式中空环壳（R=33.2 m、环管 Ø14.8 m）360° 回转 + 12 道管箍 + 16 扇真挖孔舷窗；中央气闸塔（R10×H25 带倒角 + 上下磁悬浮动密封环）+ 6 根 60° 均布的矩形截面**空心**通行辐条，自转 3.20 rpm 产生 a=ω²R=3.72 m/s² 人工重力"),
+        ("科研实验舱", "圆柱机身 + 两端半球封头 + 3 道加强箍 + 散热鳍片阵列 + 3 支腿"),
+        ("加压连接廊道", "圆环截面沿样条曲线扫掠，从轮毂竖井接到实验舱"),
+        ("太阳能翼阵", "银色基板框 + 蓝色电池片阵列（5列×8行×4板=160 片），缝隙露银框，倾角 = 90° − 太阳高度角"),
+        ("深空通讯塔", "三柱收拢桁架 + 5 层环撑 + 抛物面天线（loft 馈源喇叭 + 三根锥形支撑臂 120° 悬固）"),
+        ("六轮火星车", "圆角车身 + 侧裙/散热栅 + 摇臂-转向架悬架（扁平摆臂 + 端部轴孔）+ 差速横杆 + 每侧三轮（轮辋/轮毂螺栓/12 条抓地齿）+ 桅杆双目 + 高增益天线 + 样品缓存架 + 采样机械臂（基座 + 两节镂空臂 + 三指夹爪，余弦定理逆解定位）"),
+        ("着陆平台与返回火箭", "八角平台 + 边界灯阵 + 离子推进器动力段（24 槽散热格栅 + 收敛-扩张喷管）+ 机身段箍 + 椭圆弧整流罩 + 斜杆着陆腿"),
+        ("气象观测站", "三柱底张顶收格架 + 中心主桅杆 + 三杯风速计(120° 阵列) + 斯蒂文森百叶箱（内置温湿压探头）"),
+        ("压痕道路网络", "6 条车辙带连接居住环、实验舱、通信塔、发射区、气象站、能源区与火星车，散点布局升级为有机整体"),
+    ]
+
+
+    def set_cn_font(doc):
+        """全文设中文字体。"""
+        style = doc.styles["Normal"]
+        style.font.name = "Times New Roman"
+        style.font.size = Pt(11)
+        style.element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
+
+
+    def add_table(doc, headers, rows):
+        table = doc.add_table(rows=1 + len(rows), cols=len(headers))
+        table.style = "Table Grid"
+        for i, h in enumerate(headers):
+            table.rows[0].cells[i].text = h
+        for r, row in enumerate(rows, start=1):
+            for c, cell in enumerate(row):
+                table.rows[r].cells[c].text = cell
+        return table
+
+
+    def build_docx(path):
+        doc = Document()
+        set_cn_font(doc)
+
+        doc.add_heading(WORKS, level=0)
+        doc.add_paragraph(f"参赛赛项：{EVENT}")
+        doc.add_paragraph(f"参赛组别：{GROUP}　　建模软件：{SOFTWARE}")
+        doc.add_paragraph("参赛选手：＿＿＿＿＿　　指导教师：＿＿＿＿＿")
+
+        doc.add_heading("一、作品概述", level=1)
+        doc.add_paragraph(
+            f"《{WORKS}》以人类 2030 年代火星科考为蓝图，运用 CadQuery 完成"
+            "“一站多器”火星表面综合科研场景的参数化三维设计。作品包含 10 大系统、"
+            "26 个中文命名零件：火星地形基座（环形山与随机岩石）、主旋转居住环、"
+            "科研实验舱、加压连接廊道、太阳能翼阵、深空通讯塔、六轮火星车、"
+            "着陆平台与返回火箭、气象观测站、压痕道路网络。全部几何由 Python 代码生成，"
+            "修改参数即可整体重建。")
+
+        doc.add_heading("二、设计理念", level=1)
+        doc.add_paragraph(
+            "主题契合：紧扣“探秘火星、逐梦太空”主题，场景覆盖火星表面生存"
+            "（旋转居住环、加压廊道）、能源（太阳能翼阵）、通讯（深空天线）、"
+            "科研探测（火星车、地震与气象观测）与往返运输（着陆火箭）完整任务链。")
+        doc.add_paragraph(
+            "空间美感：以旋转居住环的水平圆环与竖直轮毂轴构成主轴，桁架塔的竖直线与太阳能板"
+            "的斜线形成对比；零件按极坐标圆形阵列布置，整体布局中心对称、层次分明。")
+        doc.add_paragraph("创新点：")
+        for item in (
+            "① 参数化对日系统——太阳能板倾角随太阳高度角自动计算（90°−高度角）；",
+            "② 数学曲面工程——抛物线 z=x²/(4f) 旋转成天线，偏置同心圆回转成中空居住环；",
+            "③ 自写 glTF 导出器——仅用 json+struct 标准库打包 GLB，为每个零件注入"
+            "PBR 材质（金属度/粗糙度/自发光）、平滑顶点法线与双灯光系统，"
+            "Blender 打开即得带真实光照反射的场景；",
+            "④ 程序化纹理——用分形噪声（fBm）在代码里生成 14 种贴图与 4 张粗糙度图，"
+            "纯标准库 zlib 编码 PNG 内嵌进 GLB，无需任何外部图片文件；",
+            "⑤ 可复现随机地形——固定随机种子撒布岩石，兼顾自然感与可复现性。"):
+            doc.add_paragraph(item, style="List Bullet")
+
+        doc.add_heading("三、核心算法（计算思维）", level=1)
+        add_table(doc, ["算法", "实现位置", "用途"], ALGO_TABLE)
+
+        doc.add_heading("四、程序架构（逻辑结构）", level=1)
+        doc.add_paragraph(
+            "程序按“参数 → 工具 → 部件 → 总装 → 导出”五层组织，"
+            "每个部件函数返回 [(材质名, 实体)] 列表，总装层用一个循环查材质表完成"
+            "全部装配，结构分层明确、零冗余。")
+        add_table(doc, ["层级", "内容"], ARCH_TABLE)
+
+        doc.add_heading("五、作品功能清单（功能完整性）", level=1)
+        add_table(doc, ["系统", "核心结构"], SYSTEMS)
+
+        doc.add_heading("六、使用说明", level=1)
+        doc.add_paragraph("运行环境：Python 3.12 + CadQuery 2.8。")
+        doc.add_paragraph("运行方法：python mars_outpost.py，一键生成全部成果文件。")
+        doc.add_paragraph("参数化演示：修改参数区 SUN_ELEV（太阳高度角）后重跑，"
+                          "太阳能板倾角自动更新；修改 EARTH_ELEV，天线仰角随之变化；"
+                          "修改 ROCKET_H / DISH_F / GRILL_SLOTS，火箭主体高度、"
+                          "天线焦距与散热槽数同步重建。")
+        doc.add_paragraph("成果文件：STEP（彩色分层工程文件）、GLB（Blender 即开即用，"
+                          "含 PBR 材质、顶点法线、内置灯光与程序化纹理）、STL（3D 打印网格）、"
+                          "SVG 三视图（等轴/俯视/正视）。")
+        doc.add_paragraph("在线预览：在项目根目录运行 python -m http.server，"
+                          "浏览器打开 viewer.html 即可实时旋转查看导出的 GLB 模型。")
+        doc.add_paragraph("灯光与材质：" + LIGHTS_DESC)
+
+        doc.add_heading("七、应用价值", level=1)
+        doc.add_paragraph(
+            "作品完整还原火星科考前哨的任务链布局，可作为航天科普教具；全部几何"
+            "由算法生成并参数化驱动，可迁移至月球基地、深空站等场景设计；"
+            "自写 glTF 导出器的数据打包方法亦可用于其他 Python 三维项目。")
+
+        doc.add_heading("八、提交材料清单", level=1)
+        doc.add_paragraph("按赛事要求整理，必交项已齐，选交项按需补充：")
+        SUBMIT = [
+            ("必交", "可编辑三维模型源文件", "mars_outpost.py（参数化源码）+ mars_outpost.step（STEP 可在任意 CAD 中继续编辑）"),
+            ("必交", "作品创作说明（Word）", "作品创作说明.docx（本文档：设计理念、作品介绍、算法与结构）"),
+            ("选交", "演示视频 MP4", "按《演示视频脚本.md》录制，≤5 分钟、≤50MB"),
+            ("附", "整机预览图", "preview.png（三维效果图）"),
+            ("附", "工程三视图", "view_front.svg / view_iso.svg / view_top.svg（HLR 隐藏线）"),
+            ("附", "可交互模型", "mars_outpost.glb（Blender 或 viewer.html 直接打开）"),
+        ]
+        add_table(doc, ["类别", "材料", "对应文件"], SUBMIT)
+
+        doc.save(path)
+
+
+    # ================================================================ 视频脚本
+    VIDEO_SCRIPT = """# 演示介绍视频脚本（建议成片 3 分 30 秒，上限 5 分钟）
+
+    > 拍摄素材：① exports/view_iso.svg（开场主视觉）② Blender 打开 mars_outpost.glb
+    > ③ 代码编辑器演示参数化 ④ 命令行运行 mars_outpost.py
+    > 成片规格：MP4，≤50MB，≤5 分钟
+
+    | 时间 | 画面 | 解说词 |
+    |------|------|--------|
+    | 0:00-0:15 | view_iso.svg 等轴蓝图，缓慢放大，出标题 | 当人类把目光投向那颗红色星球，我们用代码为火星科考画下第一笔蓝图——大家好，这是我的参赛作品《赤星前哨 · 火星科研站》。 |
+    | 0:15-0:45 | Blender 中环绕整体模型 | 这是一座"一站多器"的火星前哨站：中央是旋转居住环和科研实验舱，加压廊道把它们连成生命线；四周布置太阳能翼阵、深空通讯塔、着陆平台、火星车和气象站，构成完整的"生存—能源—通讯—探测—返回"任务链。 |
+    | 0:45-1:30 | 代码编辑器：参数区特写，改 SUN_ELEV=60，命令行重跑，太阳能板倾角变化对比 | 整座基地是完全参数化的。比如太阳高度角这个参数设为 35 度时，程序自动算出太阳能板倾角等于 90 度减 35 度，让阳光垂直入射；把它改成 60 度，重新运行——四块太阳能板齐刷刷转向新的太阳。这就是算法驱动的三维设计。 |
+    | 1:30-2:00 | Blender 依次特写：旋转居住环（环体、管箍、舷窗、轮毂轴）→ 实验舱 → 廊道 | 居住舱改成 Stanford Torus 式的中空圆环：环管 Ø14.8 m，环体绕中央毂自转，环内壁的向心加速度 a=ω²R 就是人工重力（R=33.2 m 补足火星重力需要 3.20 RPM）；十二道管箍分舱、十六扇真挖孔舷窗、六根辐条把环体挂在轮毂上，环体还留了一道对接口；实验舱的加强箍、散热鳍片，连接廊道的圆管沿样条曲线扫掠生成。 |
+    | 2:00-2:40 | 特写：通讯塔（抛物面天线）→ 火星车（车轮抓地齿）→ 火箭（整流罩、着陆腿） | 通讯塔的抛物面天线，曲面来自抛物线方程 y 等于 x 平方比 4f，旋转成型，仰角自动对准地球方向；火星车六轮摇臂悬架，每个车轮 12 条抓地齿用循环阵列生成；返回火箭的整流罩由样条曲线旋转而成，四条着陆腿是三角函数计算的空间斜杆。 |
+    | 2:40-3:05 | Blender 材质预览模式，切换线框/材质视角，轮毂顶部信标灯发光特写 | 每个零件都有独立的 PBR 材质——不只是颜色：火箭是金属度 0.85 的亮银，太阳能板是低粗糙度的深蓝玻璃，轮毂顶部信标带红色自发光。更特别的是，火星地表、金属面板、火箭红条纹这些贴图，是我用分形噪声在代码里"画"出来的，再用 Python 标准库编码成 PNG 直接打包进 GLB 文件。 |
+    | 3:05-3:30 | 回到全景，缓慢拉远，字幕：作品名+致谢 | 从一行行 Python 代码，到一座可以随参数起舞的火星前哨——探秘火星，逐梦太空，我们正把想象力写进现实。谢谢观看！ |
+
+    **拍摄提示**
+    - 参数化对比段落是全片高光，前后两版太阳能板角度务必同机位对比；
+    - Blender 环绕镜头放慢（约 15°/秒），配轻量氛围音乐；
+    - 解说语速约每分钟 240 字，总词数控制在 850 字以内。
+    """
+
+
+    def main():
+        build_docx(str(DOCS / "作品创作说明.docx"))
+        with open(str(DOCS / "演示视频脚本.md"), "w", encoding="utf-8") as fp:
+            fp.write(VIDEO_SCRIPT)
+        print("文档已生成: docs/作品创作说明.docx")
+        print("脚本已生成: docs/演示视频脚本.md")
+
+
+# ═════════════════════════════════════════════════════════════════════
+# 十、主流程（一键串联）
+# ═════════════════════════════════════════════════════════════════════
+def export_all():
+    """建模 → STEP / STL / GLB / SVG"""
     print("[1/5] 构建模型……")
     scene = build_scene()
     solids = [s.moved(loc) for s, _, loc, _ in scene]
 
-    print("[2/5] 导出 STEP(彩色分层) / STL ……")
-    try:
-        scene.export("exports/mars_outpost.step")
-    except AttributeError:
-        scene.save("exports/mars_outpost.step")
-    cq.exporters.export(compound_of(solids), "exports/mars_outpost.stl",
-                        tolerance=0.2)
+    if MAKE_STEP:
+        print("[2/5] 导出 STEP（彩色分层）……")
+        try:
+            scene.export(str(OUT / "mars_outpost.step"))
+        except AttributeError:
+            scene.save(str(OUT / "mars_outpost.step"))
 
-    print("[3/5] 导出 GLB(Blender PBR 材质, 原生 json+struct 打包)……")
-    n_parts = write_glb(scene, "exports/mars_outpost.glb")
-    print(f"      GLB 零件材质数: {n_parts}")
+    if MAKE_STL:
+        print("[3/5] 导出 STL ……")
+        cq.exporters.export(compound_of(solids), str(OUT / "mars_outpost.stl"),
+                            tolerance=0.2)
 
-    print("[4/5] 导出 SVG 三视图(等轴/俯视/正视)……")
-    whole = compound_of(solids)
-    export_svg(whole, "exports/view_iso.svg", (1, -1, 0.75))
-    export_svg(whole, "exports/view_top.svg", (0, 0, 1))
-    export_svg(whole, "exports/view_front.svg", (0, -1, 0))
+    if MAKE_GLB:
+        print("[4/5] 导出 GLB（PBR 材质，原生 json+struct 打包）……")
+        n_parts = write_glb(scene, str(OUT / "mars_outpost.glb"))
+        print(f"      GLB 零件材质数: {n_parts}")
 
-    # ── 阶段二: 高精度抛物面反射器单独导出 STL ──
-    print("[5/5] 导出高精度抛物面反射器 STL + X 波段链路核算……")
-    dish_reflector, _feed_arms, _feed = ParabolicDishGenerator()
-    cq.exporters.export(dish_reflector, "exports/parabolic_dish_reflector.stl",
+    if MAKE_SVG:
+        print("[5/5] 导出 SVG 三视图 ……")
+        whole = compound_of(solids)
+        export_svg(whole, str(OUT / "view_iso.svg"), (1, -1, 0.75))
+        export_svg(whole, str(OUT / "view_top.svg"), (0, 0, 1))
+        export_svg(whole, str(OUT / "view_front.svg"), (0, -1, 0))
+
+    # 高精度抛物面单独导出 + X 波段链路核算
+    dish_reflector, _arms, _feed = ParabolicDishGenerator()
+    cq.exporters.export(dish_reflector, str(OUT / "parabolic_dish_reflector.stl"),
                         tolerance=0.1)
+    wavelength = 3e8 / X_BAND_FREQ
+    gain = 0.55 * (math.pi * (DISH_D / 1000) / wavelength) ** 2
+    print(f"      X 波段：f={DISH_F}mm  D={DISH_D}mm  λ={wavelength*100:.2f}cm  "
+          f"G={gain:.1f}倍 = {10*math.log10(gain):.1f}dBi")
+    return scene
 
-    # X 波段深空通信链路核算
-    c_light = 3e8  # 光速(m/s)
-    wavelength = c_light / X_BAND_FREQ  # 波长(m)
-    eta = 0.55  # 天线效率
-    D_m = DISH_D / 1000  # 口径(m)
-    gain_linear = eta * (math.pi * D_m / wavelength) ** 2
-    gain_dbi = 10 * math.log10(gain_linear)
-    print(f"      抛物面焦距 f = {DISH_F}mm, 口径 D = {DISH_D}mm")
-    print(f"      X 波段频率 = {X_BAND_FREQ:.2e} Hz, 波长 λ = {wavelength*100:.2f} cm")
-    print(f"      天线增益 G = {gain_linear:.1f} 倍 = {gain_dbi:.1f} dBi")
 
-    print("完成! 全部文件位于 exports/ 目录。")
+def main():
+    t0 = time.time()
+    export_all()
+    if MAKE_DOCS:
+        print("[docs] 生成参赛文档 ……")
+        for fn, name in ((build_entry_doc, "作品创作说明_探秘火星逐梦太空.docx"),
+                         (build_plan_docs, "演示视频脚本.md / 作品创作说明.docx")):
+            try:
+                fn()
+                print(f"      OK  {name}")
+            except Exception as e:
+                print(f"      跳过 {name}（{type(e).__name__}: {e}）")
+    print(f"完成，用时 {time.time()-t0:.1f}s。成果在 exports/ 与 docs/。")
+
+
+if __name__ == "__main__":
+    main()

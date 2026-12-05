@@ -57,7 +57,7 @@
 ## 运行
 
 ```bash
-python mars_outpost.py
+.venv/Scripts/python.exe src/mars_outpost.py
 ```
 
 输出（`exports/` 目录）：
@@ -114,9 +114,9 @@ python mars_outpost.py
 
 | 轮次 | 脚本 | 覆盖 | 结果 |
 |---|---|---|---|
-| r7 基础 | `blender_work/bug_hunt.py` | 22 项：零面积面 / 重复顶点 / 松散几何 / 法线 / 陷地 / 悬空 / 重叠 / 材质槽 / 命名 / 相机 | 379 → **33**（余项均为开放壳体非流形边） |
-| r8 进阶 | `blender_work/bug_hunt2.py` | 自相交（BVH 三角级）/ UV 覆盖 / 拓扑一致性 / 渲染一致性 | 5 类真实缺陷已修，自相交 92 → **11**（全为接触/体积/装配） |
-| r9 深度 | `blender_work/bug_hunt3.py` + `swatch.py` | 孤岛翻转面 / 弦高误差 / 倒角超限 / 同材质色差 | 翻转面 132 → **0**；弦高超标 **0**；同材质同朝向色差 **0.00** |
+| r7 基础 | `blender/bug_hunt.py` | 22 项：零面积面 / 重复顶点 / 松散几何 / 法线 / 陷地 / 悬空 / 重叠 / 材质槽 / 命名 / 相机 | 379 → **33**（余项均为开放壳体非流形边） |
+| r8 进阶 | `blender/bug_hunt2.py` | 自相交（BVH 三角级）/ UV 覆盖 / 拓扑一致性 / 渲染一致性 | 5 类真实缺陷已修，自相交 92 → **11**（全为接触/体积/装配） |
+| r9 深度 | `blender/bug_hunt3.py` + `swatch.py` | 孤岛翻转面 / 弦高误差 / 倒角超限 / 同材质色差 | 翻转面 132 → **0**；弦高超标 **0**；同材质同朝向色差 **0.00** |
 
 报告：`exports/qa_deep.json`、`qa_advanced.json`、`qa_deep3.json`、`qa_swatch.json`。
 
@@ -129,41 +129,137 @@ python mars_outpost.py
 | `exports/mars_outpost_orbit.mp4` | **环绕动画** 8 s / 1920×1080 / 30 fps / 13.6 MB |
 | `exports/v3_hero.png` / `v3_ring.png` / `v3_site.png` | 白天三视 |
 | `exports/v3_dusk.png` / `v3_dusk_ring.png` | 黄昏版 |
-| `exports/结构仿真说明.md` | 结构与物理校核全文（含 QA 三轮记录） |
-| `exports/作品创作说明_探秘火星逐梦太空.docx` | **参赛必交文档**（由 `make_entry_docs.py` 生成） |
-| `exports/提交清单.md` | 提交材料清单与提交前检查表 |
-| `exports/演示视频脚本.md` | 演示视频分镜脚本 |
+| `docs/结构仿真说明.md` | 结构与物理校核全文（含 QA 三轮记录） |
+| `docs/作品创作说明_探秘火星逐梦太空.docx` | **参赛必交文档**（由 `src/mars_outpost.py` 生成） |
+| `docs/提交清单.md` | 提交材料清单与提交前检查表 |
+| `docs/演示视频脚本.md` | 演示视频分镜脚本 |
 
-复现流程（需要 Blender 5.3，脚本均在 `blender_work/`）：
+复现流程（需要 Blender 5.3，脚本均在 `blender/`）：
 
 ```bash
 # ① 基准：单位 u=3.125 + 布局体检 + 地形场平
-blender -b -P blender_work/v3_stage1.py
+blender -b -P blender/v3_stage1.py
 # ② 环体细节 + 三点布光
-blender -b blender_work/habitat_v3_s1.blend -P blender_work/v3_stage3.py
+blender -b blender/habitat_v3_s1.blend -P blender/v3_stage3.py
 # ③ 材质 + 设施细节 + 尘暴体积光
-blender -b blender_work/habitat_v3_s5.blend -P blender_work/v3_stage5.py
+blender -b blender/habitat_v3_s5.blend -P blender/v3_stage5.py
 # ④ 地形风蚀 + 舷窗内景 + 人物比例尺
-blender -b blender_work/habitat_v3_s6.blend -P blender_work/v3_stage6.py
+blender -b blender/habitat_v3_s6.blend -P blender/v3_stage6.py
 # ⑤ 车辙 + 手写火星天空 + 走姿人物
-blender -b blender_work/habitat_v3_s7.blend -P blender_work/v3_stage7.py
+blender -b blender/habitat_v3_s7.blend -P blender/v3_stage7.py
 # ⑥ 辙带接门口 + 集合分组
-blender -b blender_work/habitat_v3_s8.blend -P blender_work/v3_stage8.py
+blender -b blender/habitat_v3_s8.blend -P blender/v3_stage8.py
 # ⑦ 桁架体系 + 资料模块吸收 + 细化 + 轮毂承台
-blender -b blender_work/habitat_final.blend -P blender_work/truss_build.py
-blender -b blender_work/habitat_final.blend -P blender_work/ref_import.py
-blender -b blender_work/habitat_final.blend -P blender_work/detail_pass2.py
-blender -b blender_work/habitat_final.blend -P blender_work/hub_pedestal.py
+blender -b blender/habitat_final.blend -P blender/truss_build.py
+blender -b blender/habitat_final.blend -P blender/ref_import.py
+blender -b blender/habitat_final.blend -P blender/detail_pass2.py
+blender -b blender/habitat_final.blend -P blender/hub_pedestal.py
 # ⑧ 三轮缺陷扫描 + 定点修复 + 导出
-blender -b blender_work/habitat_final.blend -P blender_work/bug_hunt.py
-blender -b blender_work/habitat_final.blend -P blender_work/bug_hunt2.py
-blender -b blender_work/habitat_final.blend -P blender_work/bug_hunt3.py
-blender -b blender_work/habitat_final.blend -P blender_work/fix_round2.py
-blender -b blender_work/habitat_final.blend -P blender_work/qa3.py
+blender -b blender/habitat_final.blend -P blender/bug_hunt.py
+blender -b blender/habitat_final.blend -P blender/bug_hunt2.py
+blender -b blender/habitat_final.blend -P blender/bug_hunt3.py
+blender -b blender/habitat_final.blend -P blender/fix_round2.py
+blender -b blender/habitat_final.blend -P blender/qa3.py
 # ⑨ 出图
-blender -b blender_work/habitat_final.blend -P blender_work/shots_v3c.py
-blender -b blender_work/habitat_final.blend -P blender_work/shots_v4.py
+blender -b blender/habitat_final.blend -P blender/shots_v3c.py
+blender -b blender/habitat_final.blend -P blender/shots_v4.py
 ```
+
+## 参赛信息
+
+| 项 | 内容 |
+|---|---|
+| 赛事 | 河北省中小学「人工智能 +」科学教育实践活动 · 探秘火星逐梦太空 |
+| 赛项 | 三维设计项目（初中组，代码编程 + 三维模型综合制作） |
+| 必交材料 | 可编辑源文件（`mars_outpost.py` / `.step` / `.blend`）+ Word 版作品创作说明 |
+| 选交材料 | MP4 演示视频（≤50 MB，≤5 分钟） |
+| 提交时间 | 12 月中旬线上提交 |
+
+生成参赛文档：`.venv/Scripts/python.exe make_entry_docs.py`
+
+
+## 环境与版本
+
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| Blender | 5.3.0 | 建模收尾、渲染、导出 |
+| Python（`.venv`） | 3.12.14 | 项目专用环境，2026-09-05 创建 |
+| cadquery | **2.8.0** | 参数化建模核心（最新版） |
+| cadquery-ocp | **7.9.3.1.1** | OCCT 绑定；**不能升 8.0**，cadquery 2.8 的依赖写明 `<8.0` |
+| numpy / scipy | 2.5.5 / 1.18.1 | — |
+| pillow / python-docx | 13.0.0 / 1.2.0 | 生成参赛文档与缩图 |
+| trame / trame-server | 4.0.0 / 4.1.3 | cadquery 可视化子模块依赖 |
+| uv | **0.13.10** | 包管理，工程内副本 `_tools/uv.exe` |
+| ffmpeg | 系统安装 | 渲染 PNG 序列合成 MP4 |
+
+依赖锁定在 `requirements.txt`，回滚点 `requirements-before-2026-11-29.txt`：
+
+```powershell
+# 复现环境
+uv pip install -r requirements.txt --python .venv\Scripts\python.exe
+# 回滚到升级前
+uv pip install -r requirements-before-2026-11-29.txt --python .venv\Scripts\python.exe
+```
+
+> **OCP 8.0 说明**：`cadquery-ocp` 最新是 8.0.1.1.0（OCCT 8），但 cadquery 2.8.0 依赖写死 `<8.0`，
+> 装了会直接起不来。OCP 8 目前服务于 **build123d 0.13+** 与直接使用 OCCT 绑定的项目，
+> cadquery 需等下一版适配。
+
+## 目录结构
+
+```
+CD-CDITOR/
+├─ src/
+│   └─ mars_outpost.py       ← 单文件工程（2684 行）：参数 + 几何 + 设施 + 导出 + 文档
+├─ docs/
+│   ├─ README.md
+│   ├─ 结构仿真说明.md           19 节结构与物理校核
+│   ├─ 提交清单.md               参赛材料清单
+│   ├─ 改造计划.md               改造过程记录
+│   ├─ 演示视频脚本.md           分镜脚本（自动生成）
+│   ├─ 作品创作说明_探秘火星逐梦太空.docx   参赛必交
+│   ├─ 作品创作说明.docx         通用版（自动生成）
+│   └─ LICENSE
+├─ blender/
+│   ├─ build_scene.py        ← Blender 单入口：一条命令跑完 13 个阶段 + 出图
+│   ├─ v3_stage1/3/5/6/7/8.py    建模流水线各阶段
+│   ├─ truss_build.py  ref_import.py  detail_pass2.py  structure_fix.py
+│   ├─ crops_build2.py  hub_pedestal.py  rocket_ground.py  nozzle_fix.py
+│   ├─ bug_hunt.py / 2 / 3  support_audit.py  qa3.py     质检
+│   ├─ shots_v3c.py  shots_v4.py  shots_dome2.py  orbit_own.py   出图
+│   └─ habitat_final.blend   终态工程（本地，不入库）
+├─ exports/                 产物（本地，不入库）
+│   ├─ mars_outpost.step / .stl / .glb     CAD 导出
+│   ├─ mars_outpost_v3.glb                 最终高模（198 物体）
+│   ├─ 赤星前哨_火星科研站.blend            参赛工程副本
+│   ├─ mars_outpost_orbit.mp4              环绕动画
+│   ├─ v3_*.png / v4_*.png                 定片
+│   ├─ view_*.svg                          三视图
+│   └─ qa_*.json                           质检报告
+├─ tools/
+│   ├─ requirements.txt              依赖锁定
+│   └─ requirements-before-2026-11-29.txt  回滚点
+├─ 参考资料/                 本地，不入库（教学素材 + 技能包 + 规则）
+└─ _tools/                   本地，不入库（uv.exe）
+```
+
+## 一键运行
+
+```bash
+# ① 建模 + 导出 + 生成文档（一个文件，无外部脚本依赖）
+.venv/Scripts/python.exe src/mars_outpost.py
+
+# 只建模导出、不生成 Word
+.venv/Scripts/python.exe src/mars_outpost.py   # 改 MAKE_DOCS = False
+
+# ② Blender 高模 + 定片（一条命令跑完 13 个阶段）
+blender -b -P blender/build_scene.py
+
+# 只重出定片（复用已有 habitat_final.blend）
+blender -b -P blender/build_scene.py -- --only-shots
+```
+
+**开关都在各自脚本开头的「参数区」**：`src/mars_outpost.py` 控制导出格式与文档，`blender/build_scene.py` 控制阶段范围与出图。
 
 ## 参赛信息
 
@@ -213,7 +309,7 @@ CD-CDITOR/
 ├─ make_docs.py               生成 作品创作说明.docx / 演示视频脚本.md
 ├─ make_entry_docs.py         生成参赛版 作品创作说明_探秘火星逐梦太空.docx
 ├─ README.md
-├─ blender_work/              高模与渲染脚本（27 个）+ habitat_final.blend（本地，不入库）
+├─ blender/              高模与渲染脚本（27 个）+ habitat_final.blend（本地，不入库）
 │   ├─ v3_stage1/3/5/6/7/8.py 建模流水线：单位统一 → 地形 → 材质 → 细节 → 车辙 → 分组
 │   ├─ truss_build.py         桁架体系（轭环、滚轮、辐条桁架、发射塔、实验舱外挂桁架）
 │   ├─ ref_import.py          资料模块吸收（温室穹顶、ISRU、低温管路）
