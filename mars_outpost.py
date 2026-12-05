@@ -63,6 +63,8 @@ import zlib
 
 import cadquery as cq
 
+from parts import Collar, Hoop, Porthole, SolarArray
+
 # =====================================================================
 # 一、参数区（改这里, 全站自动重建）
 # =====================================================================
@@ -378,16 +380,10 @@ def build_dome():
     # 环体闭合: 回转 360°, 不留断口(要开孔只从舷窗开)
 
     # ── 2. 观景窗: 8 扇圆窗, 径向切穿外壁(能看进中空舱内) ──
-    wins, frames = [], []
-    for k in range(8):
-        a = math.radians(k * 45 + 22.5)
-        ca, sa = math.cos(a), math.sin(a)
-        wins.append(strut(((R_OUT - 1.0) * ca, (R_OUT - 1.0) * sa, Z_RING),
-                          ((R_OUT + 0.6) * ca, (R_OUT + 0.6) * sa, Z_RING), 4.6))
-        frames.append(cq.Solid.makeTorus(5.2, 0.6)
-                      .rotate((0, 0, 0), (0, 1, 0), 90)
-                      .rotate((0, 0, 0), (0, 0, 1), k * 45 + 22.5)
-                      .translate(((R_OUT - 0.2) * ca, (R_OUT - 0.2) * sa, Z_RING)))
+    # 8 扇舷窗：孔 + 框由 Porthole 类统一生成（尺寸只在构造时给一次）
+    wins, frames = Porthole(ring_r=R_OUT, hole_r=4.6,
+                            frame_major=5.2, frame_minor=0.6,
+                            z=Z_RING, depth_in=1.0, depth_out=0.6).evenly(8)
 
     # ── 3. 轮毂轴 + 底鼓 + 顶盖(转轴处线速度为零, 最佳对接点) ──
     hub = post(HUB_R, Z_RING + 8).union(post(15, 14))
@@ -408,13 +404,9 @@ def build_dome():
         spokes.append(strut((0, 0, Z_RING + 8), mid, 0.9))
 
     # ── 5. 环向加强箍: 12 道, 把环管分成 12 个舱段 ──
-    hoops = []
-    for k in range(12):
-        a = math.radians(k * 30)
-        hoops.append(cq.Solid.makeTorus(R_TUBE + 0.9, 0.7)
-                     .rotate((0, 0, 0), (0, 1, 0), 90)
-                     .rotate((0, 0, 0), (0, 0, 1), k * 30 + 90)
-                     .translate((R_MAJ * math.cos(a), R_MAJ * math.sin(a), Z_RING)))
+    # 12 道管箍：环半径/管径/箍粗只在 Hoop 构造时写一次
+    hoops = Hoop(major_r=R_MAJ, tube_r=R_TUBE, thickness=0.7,
+                 offset_r=0.9, z=Z_RING).evenly(12)
 
     # ── 6. 信标 ──
     beacon = (post(2, 12).translate((0, 0, Z_RING + 8))
@@ -436,8 +428,9 @@ def build_lab():
     body = (cq.Workplane("YZ").circle(r).extrude(L)      # 机身沿 X
             .union(cq.Workplane("XY").sphere(r))         # 左半球封头
             .union(cq.Workplane("XY").sphere(r).translate((L, 0, 0))))
-    hoops = [cq.Workplane("YZ").circle(r + 2.5).circle(r).extrude(5)
-             .translate((x, 0, 0)) for x in (L * 0.25, L * 0.5, L * 0.75)]
+    # 加强箍：与穹顶管箍同一个思路，换成 Collar 类（复用于任何圆柱舱段）
+    collar = Collar(body_r=r, collar_h=5, wall=2.5, axis="Y")
+    hoops = [collar.at(x) for x in (L * 0.25, L * 0.5, L * 0.75)]
     fins = (cq.Workplane("XY").workplane(offset=r * 0.92)
             .center(L * 0.5, 0).rarray(14, 1, 5, 1).box(3, 26, 10))
     # 支腿: 从舱底(局部 z=-r-3)伸到地面
@@ -470,22 +463,12 @@ def build_solar():
     倾角 = 90° − 太阳高度角(阳光垂直入射); 电池片间缝隙露出银框,
     远看整片深蓝, 近看是银框分割的电池格——真实光伏板构造。
     """
-    tilt = 90 - SUN_ELEV
-    w, l = 46, 70
-    panels, frames = [], []
-    for i in range(PANEL_N):
-        x = i * (w + 12)
-        # 银色基板(框): 下边缘对齐局部原点(旋转轴), 板向 +Y 铺开
-        board = cq.Workplane("XY").box(w, l, 3).translate((0, l / 2, 1.5))
-        # 蓝色电池片阵列: 5 列 × 8 行坐在基板上, 缝隙露银框
-        cells = (cq.Workplane("XY").workplane(offset=3)
-                 .center(0, l / 2).rarray(8.0, 8.4, 5, 8)
-                 .box(6.4, 7.2, 1.2))
-        panels.append(cells.rotate((0, 0, 0), (1, 0, 0), tilt)
-                      .translate((x, 0, 26)))          # 电池片 → 板材质
-        frames.append(board.rotate((0, 0, 0), (1, 0, 0), tilt)
-                      .translate((x, 0, 26)))          # 基板 → 银框材质
-        frames.append(post(3, 26).translate((x, 0, 0)))  # 立柱在板根正下方
+    # 板阵：尺寸/倾角/电池片排布全部收进 SolarArray
+    panels, frames = SolarArray(w=46, l=70, n=PANEL_N,
+                                tilt_deg=90 - SUN_ELEV, base_z=26,
+                                gap=12, cells_per_row=5, cells_per_col=8,
+                                cell_dx=8.0, cell_dy=8.4,
+                                cell_size=(6.4, 7.2, 1.2), post_r=3).build()
     dx, dy = POS_SOLAR
     return [
         ("太阳能板", compound_of([p.translate((dx, dy, BASE_H)) for p in panels])),
