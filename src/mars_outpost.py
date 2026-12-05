@@ -59,6 +59,13 @@ MAKE_GLB = True           # 导出 GLB（渲染/网页）
 MAKE_SVG = True           # 导出三视图
 MAKE_DOCS = True          # 生成 Word 文档
 
+# ── 作者信息（改这里，封面与文档全文同步）──
+STUDENT_NAME = "张莫轩"
+STUDENT_GRADE = "七年级"
+SCHOOL_NAME = "河北省秦皇岛市经济技术开发区第一中学"
+ADVISOR_NAME = "董红涛"                  # 指导教师姓名
+SUBMIT_DATE = "＿＿＿＿年＿＿月＿＿日"      # 提交日期（待填）
+
 # ── 关键尺寸（其余尺寸在各设施函数顶部，同样集中）──
 BASE_R, BASE_H = 300, 0                   # 基座半径（仅用于布局参考）/ 地面高度（地形由 Blender 提供）
 RING_R, RING_TUBE, RING_WALL = 52.0, 13.0, 1.6   # 居住环中心半径 / 管半径 / 壁厚
@@ -2496,13 +2503,13 @@ def build_entry_doc():
     info = doc.add_table(rows=0, cols=2)
     info.alignment = WD_TABLE_ALIGNMENT.CENTER
     for k, v in (("作品名称", "赤星前哨 · 火星科研站"),
-                 ("参赛组别", "初中组（7–9 年级）"),
+                 ("参赛组别", f"初中组（{STUDENT_GRADE}）"),
                  ("参赛赛项", "探秘火星逐梦太空 · 三维设计项目"),
                  ("作品类型", "三维模型 + 代码编程综合制作"),
-                 ("姓名", "＿＿＿＿＿＿＿＿"),
-                 ("学校", "＿＿＿＿＿＿＿＿"),
-                 ("指导教师", "＿＿＿＿＿＿＿＿"),
-                 ("提交日期", "＿＿＿＿年＿＿月＿＿日")):
+                 ("姓名", STUDENT_NAME),
+                 ("学校", SCHOOL_NAME),
+                 ("指导教师", ADVISOR_NAME),
+                 ("提交日期", SUBMIT_DATE)):
         cells = info.add_row().cells
         cells[0].text = ""
         cells[1].text = ""
@@ -2885,7 +2892,8 @@ def build_plan_docs():
         doc.add_heading(WORKS, level=0)
         doc.add_paragraph(f"参赛赛项：{EVENT}")
         doc.add_paragraph(f"参赛组别：{GROUP}　　建模软件：{SOFTWARE}")
-        doc.add_paragraph("参赛选手：＿＿＿＿＿　　指导教师：＿＿＿＿＿")
+        doc.add_paragraph(f"参赛选手：{STUDENT_NAME}（{STUDENT_GRADE}）　　学校：{SCHOOL_NAME}")
+        doc.add_paragraph(f"指导教师：{ADVISOR_NAME}")
 
         doc.add_heading("一、作品概述", level=1)
         doc.add_paragraph(

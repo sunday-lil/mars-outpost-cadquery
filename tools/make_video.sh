@@ -25,7 +25,7 @@ D3="drawtext=fontfile='${FONT}':text='CadQuery 参数化建模 · Blender 渲染
 E1="drawtext=fontfile='${FONT}':text='结构与物理校核':fontcolor=0xE8E2D8:fontsize=64:x=(w-text_w)/2:y=h/2-160"
 E2="drawtext=fontfile='${FONT}':text='环半径 33.2 m · 3.20 rpm · 环缘 3.72 m/s2':fontcolor=0xB8B2A6:fontsize=34:x=(w-text_w)/2:y=h/2-50"
 E3="drawtext=fontfile='${FONT}':text='环向应力 0.97 MPa · 屈曲控制 · 滚轮赫兹 250 MPa':fontcolor=0xB8B2A6:fontsize=34:x=(w-text_w)/2:y=h/2+20"
-E4="drawtext=fontfile='${FONT}':text='7 年级学生作品 · 指导教师 董红涛':fontcolor=0x8A8F98:fontsize=30:x=(w-text_w)/2:y=h/2+120"
+E4="drawtext=fontfile='${FONT}':text='七年级 张莫轩 · 指导教师 董红涛':fontcolor=0x8A8F98:fontsize=30:x=(w-text_w)/2:y=h/2+120"
 "$FF" -y -f lavfi -i "color=c=0x0e1014:s=${W}x${H}:d=7:r=${FPS}" -vf "${E1},${E2},${E3},${E4},${VT}" -c:v libx264 -crf 22 "$TMP/12.mp4"
 
 # 定片缓推
