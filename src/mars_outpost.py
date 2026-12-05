@@ -60,7 +60,7 @@ MAKE_SVG = True           # 导出三视图
 MAKE_DOCS = True          # 生成 Word 文档
 
 # ── 关键尺寸（其余尺寸在各设施函数顶部，同样集中）──
-BASE_R, BASE_H = 300, 14                  # 基座盘半径 / 厚度
+BASE_R, BASE_H = 300, 0                   # 基座半径（仅用于布局参考）/ 地面高度（地形由 Blender 提供）
 RING_R, RING_TUBE, RING_WALL = 52.0, 13.0, 1.6   # 居住环中心半径 / 管半径 / 壁厚
 RING_Z = 74.0                             # 环心高度
 LAB_R, LAB_L = 22, 60                     # 实验舱半径 / 长度
@@ -144,7 +144,7 @@ import cadquery as cq
 # =====================================================================
 # 一、参数区（改这里, 全站自动重建）
 # =====================================================================
-BASE_R, BASE_H = 300, 14           # 火星基座半径 / 厚度
+BASE_R, BASE_H = 300, 0            # 基座半径 / 地面高度（地形由 Blender 提供）
 DOME_R, DOME_H, DOME_RIBS = 80, 60, 10   # 穹顶半径 / 矢高 / 肋数
 LAB_R, LAB_L = 32, 120             # 实验舱半径 / 长度
 SUN_ELEV, PANEL_N = 35, 4          # 太阳高度角(度) / 太阳能板数
@@ -1454,7 +1454,7 @@ def build_hi_tracks():
     return [("车辙", compound_of(parts))]
 
 
-BUILDERS = (build_terrain, build_paths, build_dome, build_lab, build_tunnel,
+BUILDERS = (build_paths, build_dome, build_lab, build_tunnel,
             build_solar, build_tower, build_rover, build_rocket, build_weather,
             # 高模补充（原 Blender 侧内容，现由 CadQuery 直接生成）
             build_hi_support, build_hi_greenhouse, build_hi_isru,

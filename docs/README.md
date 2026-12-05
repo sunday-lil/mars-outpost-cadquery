@@ -268,8 +268,10 @@ blender -b -P blender/overlay.py -- --no-shots
 | 居住环 / 轭环 / 格构塔 / 滚轮 / 回转支承 | CadQuery | 在 `mars_outpost.glb` 里 |
 | 温室穹顶框架 + 玻璃 + 三层水培架 | CadQuery | 同上 |
 | ISRU 站 / 低温管路 / 人物 / 车辙 | CadQuery | 同上 |
-| 地形（1200 m 高度场 + 54 个撞击坑） | Blender（CAD 生成不了 10 万顶点网格） | `habitat_final.blend` |
+| 地形（1200 m 高度场 + 54 个撞击坑 + 散石） | Blender（CAD 生成不了 10 万顶点网格） | `habitat_final.blend` |
 | 叶菜（620 株程序化叶片） | Blender（CAD 里布尔/放样太慢） | 同上 |
+
+> CAD 端已**不再输出地形/碎石**（早前两边各有一层地面，渲染会叠在一起），所有落地物直接放在 z=0，由 Blender 的地形打底。
 | 相机 / 灯光 / 动画 | Blender | `exports/anim_frames/` |
 
 ### 关键参数
