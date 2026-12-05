@@ -22,6 +22,7 @@
     11 hub_pedestal     轮毂承台
     12 crops_build2     程序化叶菜 + 滴灌 + 托架
     13 fix_round5       第五轮缺陷定点修复
+    14 qa3              质检 + 导出 mars_outpost_v3.glb
     14 shots_*          出图（v3 三视 / v4 四图 / 温室内景）
 """
 
@@ -47,6 +48,7 @@ STAGES = [
     ("hub_pedestal", "轮毂承台"),
     ("crops_build2", "程序化叶菜 + 滴灌"),
     ("fix_round5", "缺陷定点修复"),
+    ("qa3", "质检 + 导出最终 GLB"),
 ]
 SHOT_SCRIPTS = ["shots_v3c.py", "shots_v4.py", "shots_dome2.py"]
 FINAL_BLEND = os.path.join(HERE, "habitat_final.blend")

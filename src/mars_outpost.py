@@ -193,6 +193,14 @@ POS_SOLAR = (-156, -190)
 #   color: 基色RGB   metal: 金属度   rough: 粗糙度   emissive: 自发光
 # =====================================================================
 MATERIALS = {
+    "轭环支承":   {"color": (0.62, 0.64, 0.66), "metal": 0.85, "rough": 0.30},
+    "温室框架":   {"color": (0.70, 0.72, 0.74), "metal": 0.80, "rough": 0.32},
+    "温室玻璃":   {"color": (0.62, 0.80, 0.82), "metal": 0.00, "rough": 0.08},
+    "水培架":     {"color": (0.55, 0.57, 0.58), "metal": 0.70, "rough": 0.40},
+    "ISRU 站":    {"color": (0.72, 0.70, 0.66), "metal": 0.60, "rough": 0.35},
+    "低温管路":   {"color": (0.30, 0.32, 0.35), "metal": 0.80, "rough": 0.30},
+    "比例尺人物": {"color": (0.90, 0.90, 0.88), "metal": 0.05, "rough": 0.55},
+    "车辙":       {"color": (0.38, 0.22, 0.14), "metal": 0.00, "rough": 0.95},
     "火星地形":   {"color": (0.72, 0.35, 0.22), "metal": 0.00, "rough": 0.95},
     "火星岩石":   {"color": (0.32, 0.17, 0.11), "metal": 0.00, "rough": 0.90},
     "居住穹顶":   {"color": (0.95, 0.95, 0.93), "metal": 0.05, "rough": 0.45},
@@ -1180,8 +1188,269 @@ def build_paths():
 # =====================================================================
 # 五、总装(材质表驱动, 一个循环完成全部装配)
 # =====================================================================
+# ═════════════════════════════════════════════════════════════════════
+# 五之二、高模补充：把原先在 Blender 里做的结构/设施搬进 CadQuery
+#   单位换算：1 模型 mm = 0.625 m  ⇒  1 m = 1.6 mm
+# ═════════════════════════════════════════════════════════════════════
+MM_PER_M = 1.6          # 米 → 模型毫米
+
+
+def m(x):
+    """米 → 模型毫米"""
+    return x * MM_PER_M
+
+
+def _ring_polar(cx, cy, r, deg):
+    a = math.radians(deg)
+    return (cx + r * math.cos(a), cy + r * math.sin(a))
+
+
+# ── 1. 静态支承轭环 + 4 座格构塔 + 滚轮 + 回转支承 ──
+def build_hi_support():
+    """居住环的支承体系：塔 → 静态轭环 → 滚轮 → 转环；中央回转支承。"""
+    R_MAJ, R_TUBE, Z = 52.0, 13.0, 74.0        # 与 build_dome 一致（模型 mm）
+    R_OUT = R_MAJ + R_TUBE
+    R_SUP = R_OUT + m(6.0)                      # 轭环半径（环外 6 m）
+    cx, cy = POS_DOME
+    parts = []
+
+    # 轭环：三弦 + 竖杆 + 斜撑，48 段
+    segs = 48
+    z_top, z_bot = Z + m(5.5), Z - m(5.5)
+    for r_ch, zc in ((0.30, z_top), (0.34, Z), (0.30, z_bot)):
+        for i in range(segs):
+            a1, a2 = 360.0 * i / segs, 360.0 * (i + 1) / segs
+            p1 = (*_ring_polar(cx, cy, R_SUP, a1), zc)
+            p2 = (*_ring_polar(cx, cy, R_SUP, a2), zc)
+            parts.append(strut(p1, p2, r_ch))
+    for i in range(segs):
+        a1, a2 = 360.0 * i / segs, 360.0 * (i + 1) / segs
+        c1 = _ring_polar(cx, cy, R_SUP, a1)
+        c2 = _ring_polar(cx, cy, R_SUP, a2)
+        parts.append(strut((*c1, z_top), (*c1, z_bot), 0.18))
+        parts.append(strut((*c1, z_top), (*c2, z_bot), 0.14))
+        parts.append(strut((*c1, z_bot), (*c2, z_bot), 0.14))
+
+    # 4 座格构塔（底宽 14 m → 顶宽 6 m，8 节间）
+    panels = 8
+    for k in range(4):
+        th = 90.0 * k + 45.0
+        bx, by = _ring_polar(cx, cy, R_SUP, th)
+        gz = 0.0
+        H = Z - gz
+        offs = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+
+        def corner(t, o):
+            w = m(14.0) + (m(6.0) - m(14.0)) * t
+            return (bx + o[0] * w / 2, by + o[1] * w / 2, gz + H * t)
+
+        for o in offs:
+            parts.append(strut(corner(0, o), corner(1, o), 0.62))
+        for i in range(panels + 1):
+            t = i / panels
+            for j in range(4):
+                a, b = offs[j], offs[(j + 1) % 4]
+                parts.append(strut(corner(t, a), corner(t, b), 0.20))
+                if i < panels:
+                    t2 = (i + 1) / panels
+                    parts.append(strut(corner(t, a), corner(t2, b), 0.15))
+                    parts.append(strut(corner(t, b), corner(t2, a), 0.15))
+
+    # 滚轮：8 组 × 3
+    for k in range(8):
+        th = 45.0 * k + 11.25
+        d = _ring_polar(cx, cy, R_SUP - 0.9, th)
+        for dz in (-m(5.0), 0.0, m(5.0)):
+            parts.append(cq.Workplane("XY").sphere(0.55).translate((*d, Z + dz)).val())
+
+    # 中央回转支承
+    parts.append(cq.Workplane("XY").circle(m(18.0)).extrude(m(1.8)).val())
+    parts.append(cq.Workplane("XY").circle(m(14.4)).extrude(m(7.0)).val())
+    parts.append(cq.Workplane("XY").workplane(offset=m(7.0))
+                 .circle(m(19.0)).extrude(m(0.9)).val())
+
+    c = compound_of(parts)
+    return [("轭环支承", c.translate((0, 0, BASE_H)))]
+
+
+# ── 2. 测地线穹顶温室（2V 细分框架 + 玻璃 + 三层水培架）──
+def _icosahedron():
+    phi = (1 + 5 ** 0.5) / 2
+    v = [(-1, phi, 0), (1, phi, 0), (-1, -phi, 0), (1, -phi, 0),
+         (0, -1, phi), (0, 1, phi), (0, -1, -phi), (0, 1, -phi),
+         (phi, 0, -1), (phi, 0, 1), (-phi, 0, -1), (-phi, 0, 1)]
+    f = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11),
+         (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9),
+         (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+    return v, f
+
+
+def build_hi_greenhouse(R_m=38.0, freq=2):
+    """测地线穹顶：二十面体 2V 细分，杆件按球面弦长铺设；内部三层水培架。"""
+    R = m(R_m)
+    cx, cy = m(-70.0), m(130.0)      # 温室落位（基座盘内西北角，避免出盘）
+    base_z = BASE_H
+
+    verts, faces = _icosahedron()
+    # 归一化到球面
+    nv = []
+    for x, y, z in verts:
+        L = math.sqrt(x * x + y * y + z * z)
+        nv.append((x / L, y / L, z / L))
+
+    # 2V：每个三角形取三点 + 三边中点，投影回球面
+    nodes = {}
+    edges = set()
+
+    def node_id(p):
+        key = tuple(round(c, 4) for c in p)
+        if key not in nodes:
+            L = math.sqrt(sum(c * c for c in p))
+            nodes[key] = (p[0] / L * R, p[1] / L * R, p[2] / L * R)
+        return key
+
+    def mid(a, b):
+        return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+
+    for (i, j, k) in faces:
+        A, B, C = nv[i], nv[j], nv[k]
+        AB, BC, CA = mid(A, B), mid(B, C), mid(C, A)
+        tri = [(A, AB, CA), (AB, B, BC), (CA, BC, C), (AB, BC, CA)]
+        for (p, q, r) in tri:
+            ids = [node_id(p), node_id(q), node_id(r)]
+            for u, w in ((ids[0], ids[1]), (ids[1], ids[2]), (ids[2], ids[0])):
+                edges.add(tuple(sorted((u, w))))
+
+    parts = []
+    for a, b in edges:
+        pa, pb = nodes[a], nodes[b]
+        # 只保留上半球
+        if pa[2] <= 0.0 or pb[2] <= 0.0:      # 只保留上半球，避免钻到地面以下
+            continue
+        parts.append(strut((cx + pa[0], cy + pa[1], base_z + pa[2]),
+                           (cx + pb[0], cy + pb[1], base_z + pb[2]), 0.42))
+
+    # 玻璃壳（半球，略小于框架）
+    glass = (cq.Workplane("XY").sphere(R * 0.985)
+             .cut(cq.Workplane("XY").box(R * 3, R * 3, R * 3)
+                  .translate((0, 0, -R * 1.5)))
+             .translate((cx, cy, base_z)))
+
+    # 三层水培架：6 条径向 × 3 层
+    racks = []
+    for k in range(6):
+        th = 60.0 * k + 30.0
+        dx, dy = math.cos(math.radians(th)), math.sin(math.radians(th))
+        for tier in range(3):
+            z = base_z + m(1.0) + tier * m(2.55)
+            r0, r1 = R * 0.25, R * 0.92
+            mid_r = (r0 + r1) / 2
+            tray = (cq.Workplane("XY").box(r1 - r0, m(3.6), 0.34)
+                    .rotate((0, 0, 0), (0, 0, 1), th)
+                    .translate((cx + dx * mid_r, cy + dy * mid_r, z)))
+            racks.append(tray.val())
+            for e in (-1, 1):
+                for rr in (r0, r1):
+                    px = cx + dx * rr - dy * e * m(1.4)
+                    py = cy + dy * rr + dx * e * m(1.4)
+                    racks.append(cq.Workplane("XY").circle(0.14)
+                                 .extrude(m(7.4))
+                                 .translate((px, py, base_z)).val())
+
+    return [
+        ("温室框架", compound_of(parts)),
+        ("温室玻璃", glass.val()),
+        ("水培架", compound_of(racks)),
+    ]
+
+
+# ── 3. ISRU 制氧站：双储罐 + 散热板 + 放空塔 + 管桥 ──
+def build_hi_isru():
+    cx, cy = m(80.0), m(-120.0)      # ISRU 落位（基座盘内东南角，避免出盘）
+    z = BASE_H
+    parts = []
+
+    # 底座
+    parts.append(cq.Workplane("XY").box(m(26), m(14), m(1.2)).translate((cx, cy, z)).val())
+    # 双卧式储罐
+    for dy in (-m(4.5), m(4.5)):
+        tank = (cq.Workplane("XZ")
+                .moveTo(0, 0).hLine(m(14)).radiusArc((m(16), m(3)), m(3))
+                .hLine(m(6)).radiusArc((m(24), 0), m(3)).close()
+                .revolve(360, (0, 0, 0), (1, 0, 0))
+                .translate((cx - m(9), cy + dy, z + m(4.2))))
+        parts.append(tank.val())
+    # 散热板 8 片
+    for i in range(8):
+        parts.append(cq.Workplane("XY").box(m(0.35), m(5.4), m(9))
+                     .translate((cx + m(13) + i * m(1.1), cy, z + m(5))).val())
+    # 放空塔 2 座
+    for dy in (-m(7), m(7)):
+        parts.append(strut((cx + m(9), cy + dy, z), (cx + m(9), cy + dy, z + m(16)), 0.55))
+        parts.append(strut((cx + m(9), cy + dy, z + m(16)),
+                           (cx + m(9), cy + dy, z + m(18)), 0.85))
+    # 顶部管桥
+    parts.append(strut((cx - m(8), cy, z + m(14)), (cx + m(10), cy, z + m(14)), 0.35))
+    for i in range(5):
+        px = cx - m(8) + i * m(4.5)
+        parts.append(strut((px, cy, z + m(14)), (px, cy, z + m(8)), 0.12))
+    return [("ISRU 站", compound_of(parts))]
+
+
+# ── 4. 低温管路：6 段沿东侧接到着陆平台 ──
+def build_hi_pipes():
+    z = BASE_H + m(0.5)
+    parts = []
+    for i, (x_m, y_m) in enumerate([(150, -80), (150, -20), (150, 40),
+                                    (157, -80), (157, -20), (157, 40)]):
+        p0 = (m(x_m), m(y_m) - m(30), z)
+        p1 = (m(x_m), m(y_m) + m(30), z)
+        parts.append(strut(p0, p1, m(1.0) if i < 3 else m(0.8)))
+        for k in range(4):
+            t = (k + 0.5) / 4
+            px, py = p0[0], p0[1] + (p1[1] - p0[1]) * t
+            parts.append(cq.Workplane("XY").circle(m(0.35))
+                         .extrude(z - BASE_H).translate((px, py, BASE_H)).val())
+    return [("低温管路", compound_of(parts))]
+
+
+# ── 5. 人物比例尺（1.8 m，5 人）──
+def build_hi_people():
+    cx, cy = POS_DOME
+    z = BASE_H
+    parts = []
+    spots = [(10, -4), (-12, 8), (6, 4), (-7, 5), (2, -6)]
+    for i, (dx, dy) in enumerate(spots):
+        px, py = cx + m(dx * 3), cy + m(dy * 3)
+        parts.append(cq.Workplane("XY").workplane(offset=m(0.43))
+                     .circle(m(0.09)).extrude(m(0.86)).translate((px, py, z)).val())
+        parts.append(cq.Workplane("XY").box(m(0.42), m(0.26), m(0.62))
+                     .translate((px, py, z + m(1.18))).val())
+        parts.append(cq.Workplane("XY").sphere(m(0.15))
+                     .translate((px, py, z + m(1.62))).val())
+    return [("比例尺人物", compound_of(parts))]
+
+
+# ── 6. 车辙：5 条双轨 + 门口铺装 ──
+def build_hi_tracks():
+    cx, cy = POS_DOME
+    z = BASE_H + 0.06
+    parts = []
+    targets = [(110, -55), (120, 60), (-110, -80), (-22, -100), (-120, 10)]
+    for (tx, ty) in targets:
+        p0 = (cx, cy, z)
+        p1 = (m(tx), m(ty), z)
+        for side in (-1.4, 1.4):
+            parts.append(strut((p0[0], p0[1] + side, z), (p1[0], p1[1] + side, z), 0.30))
+    return [("车辙", compound_of(parts))]
+
+
 BUILDERS = (build_terrain, build_paths, build_dome, build_lab, build_tunnel,
-            build_solar, build_tower, build_rover, build_rocket, build_weather)
+            build_solar, build_tower, build_rover, build_rocket, build_weather,
+            # 高模补充（原 Blender 侧内容，现由 CadQuery 直接生成）
+            build_hi_support, build_hi_greenhouse, build_hi_isru,
+            build_hi_pipes, build_hi_people, build_hi_tracks)
 
 
 def build_scene():
@@ -1586,12 +1855,17 @@ def gen_uv(verts, tris):
 
 
 def tessellate(shape, tol=0.3):
-    """实体 → (顶点表, 三角索引表), 多实体自动合并。"""
+    """实体 → (顶点表, 三角索引表), 多实体自动合并。
+
+    CadQuery 是 Z 轴朝上, 而 glTF 规范要求 Y 轴朝上。
+    这里统一做一次旋转 (x, y, z) → (x, z, -y)，保证导出的 GLB 在任何
+    查看器（Blender / 网页 / 引擎）里都是正立的，不需要再手工转 90°。
+    """
     verts, tris = [], []
     for solid in (shape.Solids() or [shape]):
         vs, ts = solid.tessellate(tol)
         base = len(verts)
-        verts += [tuple(v.toTuple()) for v in vs]
+        verts += [(v.x, v.z, -v.y) for v in vs]
         tris += [(base + a, base + b, base + c) for a, b, c in ts]
     return verts, tris
 
