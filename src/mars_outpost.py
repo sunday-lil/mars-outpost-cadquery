@@ -1326,10 +1326,12 @@ def build_hi_greenhouse(R_m=38.0, freq=2):
     for a, b in edges:
         pa, pb = nodes[a], nodes[b]
         # 只保留上半球
-        if pa[2] <= 0.0 or pb[2] <= 0.0:      # 只保留上半球，避免钻到地面以下
+        if pa[2] < -0.02 or pb[2] < -0.02:     # 只保留上半球（含赤道圈）
             continue
-        parts.append(strut((cx + pa[0], cy + pa[1], base_z + pa[2]),
-                           (cx + pb[0], cy + pb[1], base_z + pb[2]), 0.42))
+        za = base_z + max(0.0, pa[2])
+        zb = base_z + max(0.0, pb[2])
+        parts.append(strut((cx + pa[0], cy + pa[1], za),
+                           (cx + pb[0], cy + pb[1], zb), 0.42))
 
     # 玻璃壳（半球，略小于框架）
     glass = (cq.Workplane("XY").sphere(R * 0.985)

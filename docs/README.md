@@ -245,6 +245,118 @@ CD-CDITOR/
 
 ## 一键运行
 
+模型本体（全部结构 / 设施 / 材质）由 **CadQuery 直接出高模**；Blender 只补 CAD 做不了的两件事（地形、叶菜）并出动画。
+
+```bash
+# ① 建模 → 高模 GLB（34 网格 / 235 万面 / 86 MB）+ STEP/STL/SVG + 参赛 Word
+.venv/Scripts/python.exe src/mars_outpost.py          # 约 60 s
+
+# ② 叠加地形与叶菜 → 保存工程 + 出图
+blender -b -P blender/overlay.py                      # 约 1.5 min
+
+# ②' 叠加后直接出 8 秒环绕动画（PNG 序列）
+blender -b -P blender/overlay.py -- --anim
+
+# 只叠加、不出图
+blender -b -P blender/overlay.py -- --no-shots
+```
+
+### 两端的职责边界
+
+| 环节 | 谁做 | 产物 |
+|---|---|---|
+| 居住环 / 轭环 / 格构塔 / 滚轮 / 回转支承 | CadQuery | 在 `mars_outpost.glb` 里 |
+| 温室穹顶框架 + 玻璃 + 三层水培架 | CadQuery | 同上 |
+| ISRU 站 / 低温管路 / 人物 / 车辙 | CadQuery | 同上 |
+| 地形（1200 m 高度场 + 54 个撞击坑） | Blender（CAD 生成不了 10 万顶点网格） | `habitat_final.blend` |
+| 叶菜（620 株程序化叶片） | Blender（CAD 里布尔/放样太慢） | 同上 |
+| 相机 / 灯光 / 动画 | Blender | `exports/anim_frames/` |
+
+### 关键参数
+
+- `src/mars_outpost.py` 开头「一、参数区」：导出开关、关键尺寸、场地坐标
+- `blender/overlay.py` 开头「参数区」：`MODEL_SCALE`（mm→m）、`TERRAIN_SPAN`、`CROP_TIER_Z`、`CROP_CENTER`
+
+## 参赛信息
+
+| 项 | 内容 |
+|---|---|
+| 赛事 | 河北省中小学「人工智能 +」科学教育实践活动 · 探秘火星逐梦太空 |
+| 赛项 | 三维设计项目（初中组，代码编程 + 三维模型综合制作） |
+| 必交材料 | 可编辑源文件（`mars_outpost.py` / `.step` / `.blend`）+ Word 版作品创作说明 |
+| 选交材料 | MP4 演示视频（≤50 MB，≤5 分钟） |
+| 提交时间 | 12 月中旬线上提交 |
+
+生成参赛文档：`.venv/Scripts/python.exe make_entry_docs.py`
+
+
+## 环境与版本
+
+| 组件 | 版本 | 说明 |
+|---|---|---|
+| Blender | 5.3.0 | 建模收尾、渲染、导出 |
+| Python（`.venv`） | 3.12.14 | 项目专用环境，2026-09-05 创建 |
+| cadquery | **2.8.0** | 参数化建模核心（最新版） |
+| cadquery-ocp | **7.9.3.1.1** | OCCT 绑定；**不能升 8.0**，cadquery 2.8 的依赖写明 `<8.0` |
+| numpy / scipy | 2.5.5 / 1.18.1 | — |
+| pillow / python-docx | 13.0.0 / 1.2.0 | 生成参赛文档与缩图 |
+| trame / trame-server | 4.0.0 / 4.1.3 | cadquery 可视化子模块依赖 |
+| uv | **0.13.10** | 包管理，工程内副本 `_tools/uv.exe` |
+| ffmpeg | 系统安装 | 渲染 PNG 序列合成 MP4 |
+
+依赖锁定在 `requirements.txt`，回滚点 `requirements-before-2026-11-29.txt`：
+
+```powershell
+# 复现环境
+uv pip install -r requirements.txt --python .venv\Scripts\python.exe
+# 回滚到升级前
+uv pip install -r requirements-before-2026-11-29.txt --python .venv\Scripts\python.exe
+```
+
+> **OCP 8.0 说明**：`cadquery-ocp` 最新是 8.0.1.1.0（OCCT 8），但 cadquery 2.8.0 依赖写死 `<8.0`，
+> 装了会直接起不来。OCP 8 目前服务于 **build123d 0.13+** 与直接使用 OCCT 绑定的项目，
+> cadquery 需等下一版适配。
+
+## 目录结构
+
+```
+CD-CDITOR/
+├─ src/
+│   └─ mars_outpost.py       ← 单文件工程（2684 行）：参数 + 几何 + 设施 + 导出 + 文档
+├─ docs/
+│   ├─ README.md
+│   ├─ 结构仿真说明.md           19 节结构与物理校核
+│   ├─ 提交清单.md               参赛材料清单
+│   ├─ 改造计划.md               改造过程记录
+│   ├─ 演示视频脚本.md           分镜脚本（自动生成）
+│   ├─ 作品创作说明_探秘火星逐梦太空.docx   参赛必交
+│   ├─ 作品创作说明.docx         通用版（自动生成）
+│   └─ LICENSE
+├─ blender/
+│   ├─ build_scene.py        ← Blender 单入口：一条命令跑完 13 个阶段 + 出图
+│   ├─ v3_stage1/3/5/6/7/8.py    建模流水线各阶段
+│   ├─ truss_build.py  ref_import.py  detail_pass2.py  structure_fix.py
+│   ├─ crops_build2.py  hub_pedestal.py  rocket_ground.py  nozzle_fix.py
+│   ├─ bug_hunt.py / 2 / 3  support_audit.py  qa3.py     质检
+│   ├─ shots_v3c.py  shots_v4.py  shots_dome2.py  orbit_own.py   出图
+│   └─ habitat_final.blend   终态工程（本地，不入库）
+├─ exports/                 产物（本地，不入库）
+│   ├─ mars_outpost.step / .stl / .glb     CAD 导出
+│   ├─ mars_outpost_v3.glb                 最终高模（198 物体）
+│   ├─ 赤星前哨_火星科研站.blend            参赛工程副本
+│   ├─ mars_outpost_orbit.mp4              环绕动画
+│   ├─ v3_*.png / v4_*.png                 定片
+│   ├─ view_*.svg                          三视图
+│   └─ qa_*.json                           质检报告
+├─ tools/
+│   ├─ requirements.txt              依赖锁定
+│   └─ requirements-before-2026-11-29.txt  回滚点
+├─ 参考资料/                 本地，不入库（教学素材 + 技能包 + 规则）
+└─ _tools/                   本地，不入库（uv.exe）
+```
+
+## 一键运行
+
 ```bash
 # ① 建模 + 导出 + 生成文档（一个文件，无外部脚本依赖）
 .venv/Scripts/python.exe src/mars_outpost.py
