@@ -1804,6 +1804,11 @@ def gen_texture_arm_metal(size=96):
 
 
 # 材质名 → 纹理生成函数 映射(无映射的材质用纯色)
+# ── 玻璃材质参数（导出为半透明）──
+GLASS_MATERIALS = ("温室玻璃", "观察舷窗", "相机镜片")
+GLASS_TINT = (0.62, 0.80, 0.82)     # 浅青色调
+GLASS_ALPHA = 0.22                  # 不透明度（越小越透）
+
 TEXTURE_MAP = {
     # ── 高模补充结构的材质贴图（复用已有生成器，保持与其它部件一致的表面细节）──
     "轭环支承": gen_texture_metal_panel,
@@ -2059,11 +2064,23 @@ def write_glb(assy, path):
         if not emissive or max(emissive) < 0.5:
             pbr["metallicRoughnessTexture"] = {
                 "index": get_roughness(rk), "texCoord": 0}
-        json_doc["materials"].append({
+        mat_doc = {
             "name": name,
             "pbrMetallicRoughness": pbr,
             "emissiveFactor": list(emissive),
-            "doubleSided": True})
+            "doubleSided": True}
+        # ★ 玻璃类材质：导出为半透明（alphaMode=BLEND）+ KHR 透射，
+        #   否则 glTF 默认不透明，温室就成了一坨白壳子。
+        if name in GLASS_MATERIALS:
+            pbr["baseColorFactor"] = [*GLASS_TINT, GLASS_ALPHA]
+            mat_doc["alphaMode"] = "BLEND"
+            mat_doc["extensions"] = {
+                "KHR_materials_transmission": {"transmissionFactor": 0.92},
+                "KHR_materials_ior": {"ior": 1.45}}
+            if "KHR_materials_transmission" not in json_doc["extensionsUsed"]:
+                json_doc["extensionsUsed"] += ["KHR_materials_transmission",
+                                               "KHR_materials_ior"]
+        json_doc["materials"].append(mat_doc)
         json_doc["meshes"].append({"name": name, "primitives": [{
             "attributes": {"POSITION": len(json_doc["accessors"]) - 5,
                            "NORMAL": len(json_doc["accessors"]) - 4,

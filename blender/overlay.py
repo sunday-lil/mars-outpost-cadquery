@@ -39,9 +39,9 @@ TERRAIN_SPAN = 1200.0        # 地形边长（米）
 TERRAIN_SEG = 320            # 地形分段（320×320 ≈ 10 万顶点）
 CRATER_COUNT = 54
 CROP_DENSITY = 1.0           # 叶菜密度系数（1.0 = 满）
-CROP_TIER_Z = (9.75, 12.30, 14.85)   # 三层托盘高度（米，来自 CAD 水培架）
+CROP_TIER_Z = (1.05, 3.60, 6.15)     # 三层托盘顶面高度（米；CAD 水培架 z=1.6/5.68/9.76 mm × 0.625）
 CROP_CENTER = (-70.0, 130.0)         # 温室中心（米）
-CROP_R = 60.8 * MODEL_SCALE * 1.6 * 0.62   # 种植带外缘（米）
+CROP_R_IN, CROP_R_OUT = 9.6, 34.6            # 种植带内外半径（米，对应 CAD 的 0.25R–0.92R）
 
 rng = random.Random(SEED)
 
@@ -185,7 +185,7 @@ def build_crops():
         d = Vector((math.cos(math.radians(th)), math.sin(math.radians(th)), 0))
         side = Vector((-d.y, d.x, 0))
         for tier_z in CROP_TIER_Z:
-            r0, r1 = CROP_R * 0.32, CROP_R * 0.95
+            r0, r1 = CROP_R_IN, CROP_R_OUT
             n = int((r1 - r0) / 1.6 * CROP_DENSITY)
             for i in range(n):
                 rr = r0 + (r1 - r0) * (i + 0.5) / n

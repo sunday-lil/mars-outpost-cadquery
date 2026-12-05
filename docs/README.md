@@ -274,6 +274,10 @@ blender -b -P blender/overlay.py -- --no-shots
 > CAD 端已**不再输出地形/碎石**（早前两边各有一层地面，渲染会叠在一起），所有落地物直接放在 z=0，由 Blender 的地形打底。
 | 相机 / 灯光 / 动画 | Blender | `exports/anim_frames/` |
 
+> **玻璃**：CAD 导出时给 `温室玻璃 / 观察舷窗 / 相机镜片` 打上 `alphaMode=BLEND`
+> （基色 alpha 0.22）+ `KHR_materials_transmission` 0.92 + `ior` 1.45，
+> 所以在 Blender / 网页 / 引擎里都是透光的，能看到温室里的水培架与叶菜。
+
 ### 关键参数
 
 - `src/mars_outpost.py` 开头「一、参数区」：导出开关、关键尺寸、场地坐标
