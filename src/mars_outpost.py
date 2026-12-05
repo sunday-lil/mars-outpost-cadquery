@@ -1805,6 +1805,14 @@ def gen_texture_arm_metal(size=96):
 
 # 材质名 → 纹理生成函数 映射(无映射的材质用纯色)
 TEXTURE_MAP = {
+    # ── 高模补充结构的材质贴图（复用已有生成器，保持与其它部件一致的表面细节）──
+    "轭环支承": gen_texture_metal_panel,
+    "温室框架": gen_texture_brushed_metal,
+    "水培架": gen_texture_metal_panel,
+    "ISRU 站": gen_texture_metal_panel,
+    "低温管路": gen_texture_heat_metal,
+    "比例尺人物": gen_texture_dome_skin,
+    "车辙": gen_texture_dirt_path,
     "火星地形": gen_texture_mars_ground,
     "火星岩石": gen_texture_mars_ground,
     "压痕路径": gen_texture_dirt_path,
@@ -2056,7 +2064,7 @@ def write_glb(assy, path):
             "pbrMetallicRoughness": pbr,
             "emissiveFactor": list(emissive),
             "doubleSided": True})
-        json_doc["meshes"].append({"primitives": [{
+        json_doc["meshes"].append({"name": name, "primitives": [{
             "attributes": {"POSITION": len(json_doc["accessors"]) - 5,
                            "NORMAL": len(json_doc["accessors"]) - 4,
                            "TEXCOORD_0": len(json_doc["accessors"]) - 3,
