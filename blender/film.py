@@ -115,9 +115,9 @@ def shot2(cam):
 
 def shot3(cam):
     """贴地横移：从温室与塔架之间滑过，环体在头顶展开（6 s）"""
-    key(cam, 1, (-168, 42, 17), (-40, 10, 46), fstop=3.4)
-    key(cam, 72, (-92, 74, 19), (-30, 6, 50), fstop=3.0)
-    key(cam, 144, (-4, 88, 23), RING_C, fstop=3.4)
+    key(cam, 1, (-196, 52, 15), (-60, 8, 46), fstop=3.4)
+    key(cam, 72, (-120, 66, 18), (-38, 6, 50), fstop=3.0)
+    key(cam, 144, (-40, 82, 24), RING_C, fstop=3.4)
 
 
 def shot4(cam):
@@ -136,16 +136,16 @@ def shot5(cam):
 
 def shot6(cam):
     """发射区：贴地仰拍火箭底部与塔架（5 s）"""
-    key(cam, 1, (150, 20, 6), (128, 92, 34), fstop=3.2)
-    key(cam, 60, (146, 34, 9), (128, 92, 60), fstop=3.0)
-    key(cam, 120, (140, 58, 16), (128, 92, 96), fstop=3.6)
+    key(cam, 1, (176, 44, 12), (128, 92, 56), fstop=3.2)
+    key(cam, 60, (166, 62, 16), (128, 92, 78), fstop=3.0)
+    key(cam, 120, (154, 82, 22), (128, 92, 104), fstop=3.6)
 
 
 def shot7(cam):
     """黄昏收束：逆光掠过居住环，进入片尾（6 s）"""
-    key(cam, 1, (-120, -140, 30), RING_C, fstop=4.0)
-    key(cam, 72, (-40, -128, 40), RING_C, fstop=3.4)
-    key(cam, 144, (40, -110, 58), (RING_C[0] + 10, RING_C[1], RING_C[2] + 4), fstop=4.6)
+    key(cam, 1, (26, -206, 46), (RING_C[0] + 6, 0, 58), fstop=4.0)
+    key(cam, 72, (-20, -168, 50), RING_C, fstop=3.4)
+    key(cam, 144, (-70, -128, 56), RING_C, fstop=4.6)
 
 
 SHOTS = {1: (shot1, 168), 2: (shot2, 168), 3: (shot3, 144),
