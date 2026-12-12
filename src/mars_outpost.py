@@ -2367,37 +2367,100 @@ def build_entry_doc():
 
     doc = Document()
 
-    # ── 页面与默认字体 ──
+    # ══════════ 版式基础 ══════════
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
-    sec.left_margin = sec.right_margin = Cm(2.4)
-    sec.top_margin = sec.bottom_margin = Cm(2.2)
+    sec.left_margin = sec.right_margin = Cm(2.3)
+    sec.top_margin = Cm(2.0)
+    sec.bottom_margin = Cm(2.0)
 
     style = doc.styles["Normal"]
     style.font.name = "宋体"
     style.font.size = Pt(10.5)
     style.element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
-    style.paragraph_format.line_spacing = 1.55
-    style.paragraph_format.space_after = Pt(4)
+    style.paragraph_format.line_spacing = 1.6
+    style.paragraph_format.space_after = Pt(5)
+    style.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
+    BODY_W = 21.0 - 2.3 * 2          # 版心宽度 16.4 cm
 
+    # ── 表格 / 段落美化小工具 ──
+    def _shade(el, hexcolor):
+        """给单元格或段落刷底色"""
+        pr = el.get_or_add_tcPr() if hasattr(el, "get_or_add_tcPr") else None
+        shd = OxmlElement("w:shd")
+        shd.set(qn("w:val"), "clear")
+        shd.set(qn("w:fill"), hexcolor)
+        (pr if pr is not None else el).append(shd)
+
+    def _cell_bg(cell, hexcolor):
+        shd = OxmlElement("w:shd")
+        shd.set(qn("w:val"), "clear")
+        shd.set(qn("w:fill"), hexcolor)
+        cell._tc.get_or_add_tcPr().append(shd)
+
+    def _borders(tbl, color="D6DAE0", sz=4, inside=True):
+        tblPr = tbl._tbl.tblPr
+        bd = OxmlElement("w:tblBorders")
+        edges = ["top", "left", "bottom", "right"] + (["insideH", "insideV"] if inside else [])
+        for e in edges:
+            el = OxmlElement(f"w:{e}")
+            el.set(qn("w:val"), "single")
+            el.set(qn("w:sz"), str(sz))
+            el.set(qn("w:space"), "0")
+            el.set(qn("w:color"), color)
+            bd.append(el)
+        tblPr.append(bd)
+
+    def _cell_margins(tbl, top=40, bottom=40, left=90, right=90):
+        mar = OxmlElement("w:tblCellMar")
+        for k, v in (("top", top), ("left", left), ("bottom", bottom), ("right", right)):
+            el = OxmlElement(f"w:{k}")
+            el.set(qn("w:w"), str(v))
+            el.set(qn("w:type"), "dxa")
+            mar.append(el)
+        tbl._tbl.tblPr.append(mar)
+
+    def _repeat_header(row):
+        trPr = row._tr.get_or_add_trPr()
+        el = OxmlElement("w:tblHeader")
+        el.set(qn("w:val"), "true")
+        trPr.append(el)
+
+    # ── 标题 ──
     def H(text, level=1):
         p = doc.add_paragraph()
-        p.paragraph_format.space_before = Pt(14 if level == 1 else 10)
-        p.paragraph_format.space_after = Pt(6)
+        pf = p.paragraph_format
+        pf.space_before = Pt(16 if level == 1 else 11)
+        pf.space_after = Pt(7 if level == 1 else 4)
+        pf.keep_with_next = True
+        pf.line_spacing = 1.2
         r = p.add_run(text)
         r.font.name = "微软雅黑"
         r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
-        r.font.size = Pt(16 if level == 1 else 12.5)
+        r.font.size = Pt(15 if level == 1 else 12)
         r.font.bold = True
         r.font.color.rgb = ACCENT if level == 1 else DARK
+        if level == 1:
+            pPr = p._p.get_or_add_pPr()
+            pbdr = OxmlElement("w:pBdr")
+            bottom = OxmlElement("w:bottom")
+            bottom.set(qn("w:val"), "single")
+            bottom.set(qn("w:sz"), "8")
+            bottom.set(qn("w:space"), "3")
+            bottom.set(qn("w:color"), "D8A07A")
+            pbdr.append(bottom)
+            pPr.append(pbdr)
         return p
 
-
+    # ── 正文 ──
     def P(text, indent=True, size=10.5, bold=False, color=None, align=None):
         p = doc.add_paragraph()
+        pf = p.paragraph_format
+        pf.space_after = Pt(5)
+        pf.line_spacing = 1.6
         if indent:
-            p.paragraph_format.first_line_indent = Pt(21)
+            pf.first_line_indent = Pt(size * 2)
         if align is not None:
             p.alignment = align
         r = p.add_run(text)
@@ -2407,19 +2470,24 @@ def build_entry_doc():
             r.font.color.rgb = color
         return p
 
-
+    # ── 项目符号 ──
     def bullet(text):
         p = doc.add_paragraph(style="List Bullet")
-        p.paragraph_format.line_spacing = 1.45
+        p.paragraph_format.line_spacing = 1.5
+        p.paragraph_format.space_after = Pt(3)
+        p.paragraph_format.left_indent = Cm(0.9)
         r = p.add_run(text)
         r.font.size = Pt(10.5)
         return p
 
-
+    # ── 表格：表头底色 + 隔行浅纹 + 细边框 + 跨页重复表头 ──
     def table(rows, widths=None, header=True):
-        t = doc.add_table(rows=0, cols=len(rows[0]))
-        t.style = "Table Grid"
+        n_col = len(rows[0])
+        t = doc.add_table(rows=0, cols=n_col)
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        t.autofit = False
+        _borders(t)
+        _cell_margins(t)
         for i, row in enumerate(rows):
             cells = t.add_row().cells
             for j, val in enumerate(row):
@@ -2427,21 +2495,30 @@ def build_entry_doc():
                 para = cells[j].paragraphs[0]
                 para.paragraph_format.line_spacing = 1.25
                 para.paragraph_format.space_after = Pt(1)
+                para.paragraph_format.space_before = Pt(1)
                 r = para.add_run(str(val))
-                r.font.size = Pt(9.5)
+                r.font.size = Pt(9)
+                r.font.name = "宋体"
+                r._element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
                 if i == 0 and header:
                     r.font.bold = True
+                    r.font.color.rgb = RGBColor(0x3A, 0x2A, 0x1E)
                     para.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    _cell_bg(cells[j], "F3EBE2")
+                elif i % 2 == 0:
+                    _cell_bg(cells[j], "FAFAFB")
+        if header:
+            _repeat_header(t.rows[0])
         if widths:
+            scale = BODY_W / sum(widths)
             for j, w in enumerate(widths):
                 for row in t.rows:
-                    row.cells[j].width = Cm(w)
+                    row.cells[j].width = Cm(w * scale)
+        doc.add_paragraph().paragraph_format.space_after = Pt(4)
         return t
-
 
     DIMG = str(OUT / "_docimg")
     os.makedirs(DIMG, exist_ok=True)
-
 
     def _small(path, max_w=1500):
         """插入前压到 1500 px 宽，控制 docx 体积"""
@@ -2454,96 +2531,181 @@ def build_entry_doc():
             im.save(out, "JPEG", quality=86, optimize=True)
         return out
 
-
-    def code(text, size=8.5):
-        """等宽代码块：浅灰底 + 左侧竖线，适合论文里贴代码片段。"""
+    # ── 代码块：整块放进单元格，深色细边 + 浅底，像论文里的代码面板 ──
+    def code(text, size=8.0):
+        t = doc.add_table(rows=1, cols=1)
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        t.autofit = False
+        _borders(t, color="C9CFD6", sz=6, inside=False)
+        _cell_margins(t, top=110, bottom=110, left=160, right=120)
+        cell = t.cell(0, 0)
+        cell.width = Cm(BODY_W)
+        _cell_bg(cell, "F6F7F9")
+        cell.text = ""
+        first = True
         for line in text.splitlines():
-            p = doc.add_paragraph()
-            p.paragraph_format.left_indent = Cm(0.8)
-            p.paragraph_format.space_after = Pt(0)
+            p = cell.paragraphs[0] if first else cell.add_paragraph()
+            first = False
+            pf = p.paragraph_format
+            pf.space_after = Pt(0)
+            pf.space_before = Pt(0)
+            pf.line_spacing = 1.15
             r = p.add_run(line if line.strip() else " ")
             r.font.name = "Consolas"
             r._element.rPr.rFonts.set(qn("w:eastAsia"), "Consolas")
             r.font.size = Pt(size)
-            r.font.color.rgb = RGBColor(0x24, 0x2C, 0x38)
-            shd = OxmlElement("w:shd")
-            shd.set(qn("w:fill"), "F4F5F7")
-            p._p.get_or_add_pPr().append(shd)
-        doc.add_paragraph()
+            r.font.color.rgb = RGBColor(0x1E, 0x26, 0x33)
+        doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
-    def figure(path, caption, width=15.5):
+    # ── 插图：居中 + 图注 + 与下段保持同页 ──
+    def figure(path, caption, width=15.8):
         if not os.path.exists(path):
             return
-        doc.add_picture(_small(path), width=Cm(width))
-        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(6)
+        p.paragraph_format.space_after = Pt(2)
+        p.paragraph_format.keep_with_next = True
+        p.add_run().add_picture(_small(path), width=Cm(min(width, BODY_W)))
         cap = doc.add_paragraph()
         cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cap.paragraph_format.space_after = Pt(10)
         r = cap.add_run(caption)
+        r.font.name = "宋体"
+        r._element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
         r.font.size = Pt(9)
-        r.font.color.rgb = RGBColor(0x60, 0x60, 0x60)
+        r.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
 
+    # ── 页脚：作品名 + 页码 ──
+    footer_p = sec.footer.paragraphs[0]
+    footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    fr = footer_p.add_run("赤星前哨 · 火星科研站　|　第 ")
+    fr.font.size = Pt(8.5)
+    fr.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
+    fld = OxmlElement("w:fldSimple")
+    fld.set(qn("w:instr"), "PAGE")
+    footer_p._p.append(fld)
+    fr2 = footer_p.add_run(" 页")
+    fr2.font.size = Pt(8.5)
+    fr2.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
 
     # ══════════ 封面 ══════════
+    def _band(text, bg="1F3346", fg="FFFFFF", size=9.5, py=170):
+        t = doc.add_table(rows=1, cols=1)
+        t.autofit = False
+        _cell_margins(t, top=py, bottom=py, left=200, right=200)
+        c = t.cell(0, 0)
+        c.width = Cm(BODY_W)
+        _cell_bg(c, bg)
+        p = c.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(0)
+        r = p.add_run(text)
+        r.font.name = "微软雅黑"
+        r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
+        r.font.size = Pt(size)
+        r.font.color.rgb = RGBColor.from_string(fg)
+        return t
+
+    _band("河北省中小学「人工智能 +」科学教育实践活动", "1F3346", "E8E2D8", 9.5)
+
     for _ in range(2):
         doc.add_paragraph()
+
     t = doc.add_paragraph()
     t.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    t.paragraph_format.space_after = Pt(2)
     r = t.add_run("作品创作说明")
     r.font.name = "微软雅黑"
     r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
-    r.font.size = Pt(30)
+    r.font.size = Pt(34)
     r.font.bold = True
-    r.font.color.rgb = ACCENT
-
-    sub = doc.add_paragraph()
-    sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = sub.add_run("赤星前哨 · 火星科研站")
-    r.font.name = "微软雅黑"
-    r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
-    r.font.size = Pt(20)
     r.font.color.rgb = DARK
 
-    sub2 = doc.add_paragraph()
-    sub2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = sub2.add_run("—— 探秘火星逐梦太空 · 三维设计项目（初中组）")
-    r.font.size = Pt(12)
-    r.font.color.rgb = RGBColor(0x70, 0x70, 0x70)
+    t2 = doc.add_paragraph()
+    t2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    t2.paragraph_format.space_after = Pt(4)
+    r = t2.add_run("探秘火星逐梦太空 · 三维设计项目")
+    r.font.name = "微软雅黑"
+    r._element.rPr.rFonts.set(qn("w:eastAsia"), "微软雅黑")
+    r.font.size = Pt(14)
+    r.font.color.rgb = ACCENT
 
-    for _ in range(3):
-        doc.add_paragraph()
+    # 细分隔线
+    line_p = doc.add_paragraph()
+    line_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    line_p.paragraph_format.space_before = Pt(2)
+    line_p.paragraph_format.space_after = Pt(10)
+    lr = line_p.add_run("─" * 26)
+    lr.font.size = Pt(9)
+    lr.font.color.rgb = RGBColor(0xD8, 0xA0, 0x7A)
 
-    figure(os.path.join(EXPORTS, "v3_hero.png"), "作品效果图：赤星前哨主视图", 16.0)
+    doc.add_paragraph()
+    figure(os.path.join(EXPORTS, "final_overview.png"),
+           "赤星前哨 · 火星科研站　整体效果", 16.0)
 
     for _ in range(2):
         doc.add_paragraph()
 
     info = doc.add_table(rows=0, cols=2)
     info.alignment = WD_TABLE_ALIGNMENT.CENTER
+    info.autofit = False
     for k, v in (("作品名称", "赤星前哨 · 火星科研站"),
                  ("参赛组别", f"初中组（{STUDENT_GRADE}）"),
-                 ("参赛赛项", "探秘火星逐梦太空 · 三维设计项目"),
                  ("作品类型", "三维模型 + 代码编程综合制作"),
-                 ("姓名", STUDENT_NAME),
-                 ("学校", SCHOOL_NAME),
+                 ("姓　　名", STUDENT_NAME),
+                 ("学　　校", SCHOOL_NAME),
                  ("指导教师", ADVISOR_NAME),
                  ("提交日期", SUBMIT_DATE)):
         cells = info.add_row().cells
         cells[0].text = ""
         cells[1].text = ""
-        r0 = cells[0].paragraphs[0].add_run(k)
-        r0.font.size = Pt(12)
-        r0.font.bold = True
-        r1 = cells[1].paragraphs[0].add_run(v)
-        r1.font.size = Pt(12)
-        cells[0].width = Cm(4.0)
-        cells[1].width = Cm(8.5)
+        p0 = cells[0].paragraphs[0]
+        p0.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        r0 = p0.add_run(k + "：")
+        r0.font.size = Pt(11)
+        r0.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
+        p1 = cells[1].paragraphs[0]
+        r1 = p1.add_run(v)
+        r1.font.size = Pt(11.5)
+        r1.font.bold = True
+        r1.font.color.rgb = DARK
+        cells[0].width = Cm(4.2)
+        cells[1].width = Cm(9.0)
 
     doc.add_page_break()
 
-    # ══════════ 一、设计理念 ══════════
-    # ══════════════════════════════════════════════════════════════
-    #  正文（六章，对齐 100 分评审指标）
-    # ══════════════════════════════════════════════════════════════
+    # ══════════ 目录 ══════════
+    H("目　录")
+    toc = doc.add_table(rows=0, cols=2)
+    toc.autofit = False
+    toc.alignment = WD_TABLE_ALIGNMENT.CENTER
+    _borders(toc, color="E2E5EA", sz=4)
+    _cell_margins(toc, top=60, bottom=60)
+    for i, (name, note) in enumerate((
+            ("一、我为什么想做这个", "火星的三个麻烦，和我的四个办法"),
+            ("二、基地长什么样", "整体布局、13 个部件清单、效果图与三视图"),
+            ("三、我算过的几个数", "转多快、锅盖为什么弯、环会不会被甩散、参数表"),
+            ("四、代码是怎么写的", "七层结构、6 类算法、两段核心代码"),
+            ("五、别人怎么用我这个作品", "装什么、三步出结果、改一个数就重建"),
+            ("六、我觉得最拿得出手的三件事", "三个创新点 + 评分自检表"))):
+        cells = toc.add_row().cells
+        cells[0].text = ""
+        cells[1].text = ""
+        r = cells[0].paragraphs[0].add_run(name)
+        r.font.size = Pt(10.5)
+        r.font.bold = True
+        r.font.color.rgb = DARK
+        r2 = cells[1].paragraphs[0].add_run(note)
+        r2.font.size = Pt(9.5)
+        r2.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
+        cells[0].width = Cm(6.4)
+        cells[1].width = Cm(10.0)
+        if i % 2 == 1:
+            for c in cells:
+                _cell_bg(c, "FAFAFB")
+
+    doc.add_page_break()
 
     # ══════════════════════════════════════════════════════════════
     #  正文（六章，初中生口吻）
@@ -2589,9 +2751,26 @@ def build_entry_doc():
     ], widths=[3.8, 3.4, 9.4])
 
     figure("exports/final_overview.png", "图 1　我做好的基地（带地形和温室里的菜）", 15.8)
-    figure("exports/view3_front.png", "图 2-1　正面看（能看出火箭最高、环挂在半空）", 12.0)
-    figure("exports/view3_top.png", "图 2-2　从上往下看（六个区围着一圈，整个场地半径 375 米）", 12.0)
-    figure("exports/view3_right.png", "图 2-3　侧面看（环离地 55 米，下面能过人）", 12.0)
+    trio = doc.add_table(rows=2, cols=3)
+    trio.alignment = WD_TABLE_ALIGNMENT.CENTER
+    trio.autofit = False
+    for j, (f, cap) in enumerate(zip(("exports/view3_front.png", "exports/view3_top.png",
+                                     "exports/view3_right.png"),
+                                    ("图 2-1　正面看", "图 2-2　俯视看", "图 2-3　侧面看"))):
+        c = trio.cell(0, j)
+        c.width = Cm(BODY_W / 3)
+        p = c.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(2)
+        if os.path.exists(f):
+            p.add_run().add_picture(_small(f, 900), width=Cm(BODY_W / 3 - 0.6))
+        pc = trio.cell(1, j).paragraphs[0]
+        pc.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        rc = pc.add_run(cap)
+        rc.font.size = Pt(8.5)
+        rc.font.color.rgb = RGBColor(0x6B, 0x6B, 0x6B)
+    P("三张都是正交投影：正视看高度关系，俯视看六个区怎么分布，侧视看环离地 55 米。",
+      indent=False)
 
     H("三、我算过的几个数")
     P("老师说过一句话：不计算的模型就是画着玩。所以下面这几个数我是一步步算出来的，"
