@@ -10,12 +10,12 @@ OUT="exports/demo_video.mp4"
 FPS=24
 D=0.7            # 转场时长（秒）
 
-for i in 1 2 3 4 5; do
+for i in 1 2 3 4 5 6 7; do
   [ -d "$FILM/shot$i" ] || { echo "缺少镜头 $i"; exit 1; }
 done
 
 # 每个镜头：PNG → 无转场的 mp4（统一 1920×1080 / 24fps）
-for i in 1 2 3 4 5; do
+for i in 1 2 3 4 5 6 7; do
   "$FF" -y -framerate $FPS -i "$FILM/shot$i/f_%04d.png" \
     -vf "scale=1920:1080:flags=lanczos,format=yuv420p" \
     -c:v libx264 -crf 18 -preset medium "$FILM/seg$i.mp4"
@@ -27,6 +27,8 @@ OFF1=$(awk "BEGIN{printf \"%.3f\", 7-$D}")
 OFF2=$(awk "BEGIN{printf \"%.3f\", 14-2*$D}")
 OFF3=$(awk "BEGIN{printf \"%.3f\", 20-3*$D}")
 OFF4=$(awk "BEGIN{printf \"%.3f\", 27-4*$D}")
+OFF5=$(awk "BEGIN{printf \"%.3f\", 32-5*$D}")
+OFF6=$(awk "BEGIN{printf \"%.3f\", 37-6*$D}")
 
 "$FF" -y \
   -i "$FILM/seg1.mp4" -i "$FILM/seg2.mp4" -i "$FILM/seg3.mp4" -i "$FILM/seg4.mp4" -i "$FILM/seg5.mp4" \
@@ -34,8 +36,10 @@ OFF4=$(awk "BEGIN{printf \"%.3f\", 27-4*$D}")
 [0][1]xfade=transition=fade:duration=$D:offset=$OFF1[v1];\
 [v1][2]xfade=transition=fade:duration=$D:offset=$OFF2[v2];\
 [v2][3]xfade=transition=fade:duration=$D:offset=$OFF3[v3];\
-[v3][4]xfade=transition=fade:duration=$D:offset=$OFF4[v4]" \
-  -map "[v4]" -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p "$FILM/timeline.mp4"
+[v3][4]xfade=transition=fade:duration=$D:offset=$OFF4[v4];\
+[v4][5]xfade=transition=fade:duration=$D:offset=$OFF5[v5];\
+[v5][6]xfade=transition=fade:duration=$D:offset=$OFF6[v6]" \
+  -map "[v6]" -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p "$FILM/timeline.mp4"
 
 # 片头 / 片尾字幕 + 调色（轻对比 + 暗角）
 T1="drawtext=fontfile='${FONT}':text='赤星前哨 · 火星科研站':fontcolor=0xF2EDE4:fontsize=88:x=(w-text_w)/2:y=h*0.40:alpha='if(lt(t,0.6),0,if(lt(t,1.4),(t-0.6)/0.8,if(lt(t,5.2),1,if(lt(t,6.2),(6.2-t),0))))'"
