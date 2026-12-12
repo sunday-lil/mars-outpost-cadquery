@@ -41,3 +41,6 @@ _tools/
 # 文档目录：Word 与 md 入库
 !docs/*.docx
 !docs/*.md
+
+# 工具缓存（tectonic / uv）
+_cache/

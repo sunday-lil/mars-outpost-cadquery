@@ -12,8 +12,8 @@ for ob in list(bpy.data.objects):
 
 sc.render.engine = 'BLENDER_EEVEE'
 sc.eevee.taa_render_samples = 24
-sc.render.resolution_x, sc.render.resolution_y = 1400, 1400
-sc.render.film_transparent = False
+sc.render.resolution_x, sc.render.resolution_y = 1200, 1200
+sc.render.film_transparent = True
 sc.view_settings.view_transform = 'Standard'
 
 # 纯白背景 + 三点平光，接近工程图
