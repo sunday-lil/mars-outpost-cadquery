@@ -72,6 +72,12 @@ SUBMIT_DATE = "＿＿＿＿年＿＿月＿＿日"      # 提交日期（待填�
 BASE_R, BASE_H = 300, 0                   # 基座半径（仅用于布局参考）/ 地面高度（地形由 Blender 提供）
 RING_R, RING_TUBE, RING_WALL = 52.0, 13.0, 1.6   # 居住环中心半径 / 管半径 / 壁厚
 RING_Z = 74.0                             # 环心高度
+# 形变批处理时用环境变量覆盖（不设则用默认值；普通运行完全不受影响）
+import os as _os
+RING_R = float(_os.environ.get("OUTPOST_RING_R", RING_R))
+RING_TUBE = float(_os.environ.get("OUTPOST_RING_TUBE", RING_TUBE))
+RING_WALL = float(_os.environ.get("OUTPOST_RING_WALL", RING_WALL))
+RING_Z = float(_os.environ.get("OUTPOST_RING_Z", RING_Z))
 LAB_R, LAB_L = 22, 60                     # 实验舱半径 / 长度
 PANEL_N = 5                               # 光伏板数量
 SUN_ELEV = 30                             # 太阳高度角（决定板面倾角）
@@ -460,8 +466,8 @@ def build_dome():
     外壁再切窗; 人工重力由自转产生, a = ω²R(见 calculate_artificial_gravity_rpm)。
     支撑结构沿用本站: 中央轮毂轴 + 6 根辐条, 环体挂在轴上。
     """
-    R_MAJ, R_TUBE, WALL = 52.0, 13.0, 1.6     # 主半径 / 管外半径 / 壁厚
-    Z_RING = 74.0                              # 环心高度
+    R_MAJ, R_TUBE, WALL = RING_R, RING_TUBE, RING_WALL   # 主半径 / 管外半径 / 壁厚（参数区）
+    Z_RING = RING_Z                            # 环心高度
     HUB_R = 9.0
     R_OUT = R_MAJ + R_TUBE                     # 外缘 65
 
@@ -1226,7 +1232,7 @@ def _ring_polar(cx, cy, r, deg):
 # ── 1. 静态支承轭环 + 4 座格构塔 + 滚轮 + 回转支承 ──
 def build_hi_support():
     """居住环的支承体系：塔 → 静态轭环 → 滚轮 → 转环；中央回转支承。"""
-    R_MAJ, R_TUBE, Z = 52.0, 13.0, 74.0        # 与 build_dome 一致（模型 mm）
+    R_MAJ, R_TUBE, Z = RING_R, RING_TUBE, RING_Z   # 与 build_dome 一致，跟随参数区（模型 mm）
     R_OUT = R_MAJ + R_TUBE
     R_SUP = R_OUT + m(6.0)                      # 轭环半径（环外 6 m）
     cx, cy = POS_DOME
