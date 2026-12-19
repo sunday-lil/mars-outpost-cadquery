@@ -44,3 +44,6 @@ _tools/
 
 # 工具缓存（tectonic / uv）
 _cache/
+
+# Blender MCP 任务目录（快照/预览）
+.dsh-blender-*/
