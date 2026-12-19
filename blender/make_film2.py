@@ -169,12 +169,12 @@ def isru(n):
 
 
 def weather(n):
-    # 第三幕：气象站 & 光伏阵 环绕
+    # 第三幕：气象站（百叶箱 / 三杯风速计）与温室同框 环绕
     for i in range(5):
         t = i / 4.0
-        a = math.radians(300 - 46 * t)
-        r = 54 - 4 * t
-        key(1 + int((n - 1) * t), (-98 + r * math.cos(a), 62 + r * math.sin(a), 30 + 12 * t), (-98, 62, 26), lens=35, fstop=4.0)
+        a = math.radians(294 - 48 * t)
+        r = 62 - 8 * t
+        key(1 + int((n - 1) * t), (-98 + r * math.cos(a), 62 + r * math.sin(a), 30 + 14 * t), (-98, 62, 26), lens=35, fstop=4.0)
 
 
 def tunnel(n):
@@ -199,19 +199,36 @@ def pano(n):
     key(n, (224, -258, 198), (-10, 8, 26), lens=30, fstop=11.0)
 
 
+def solar(n):
+    # 第三幕 光伏翼阵：沿电池板正面自西向东横移（南侧外视角，避开板阵背面）
+    key(1, (-132, -178, 36), (-92, -106, 34), lens=30, fstop=6.0)
+    key(1 + int((n - 1) * 0.5), (-84, -170, 32), (-52, -106, 33), lens=30, fstop=6.0)
+    key(n, (-32, -160, 29), (-6, -108, 30), lens=30, fstop=6.0)
+
+
+def dish(n):
+    # 第三幕 抛物面天线：自西北高位绕行到正西并升高，全景看清 Ø120 反射面 / 三脚馈源 / 塔架
+    for i in range(5):
+        t = i / 4.0
+        a = math.radians(148 + 58 * t)
+        r = 138 - 16 * t
+        key(1 + int((n - 1) * t), (59 + r * math.cos(a), 100 + r * math.sin(a), 104 + 46 * t), (59, 100, 116 + 12 * t), lens=34, fstop=8.0)
+
+
 SHOTS = [
-    ("orbit360", orbit360, 624),
-    ("yoke", yoke, 336),
-    ("ghpush", ghpush, 432),
-    ("rocket", rocket, 240),
-    ("ringlab", ringlab, 336),
-    ("dive", dive, 192),
-    ("ghinside", ghinside, 192),
-    ("isru", isru, 240),
-    ("weather", weather, 192),
-    ("tunnel", tunnel, 192),
-    ("rocket2", rocket2, 144),
-    ("pano", pano, 192),
+    ("orbit360", orbit360, 648),
+    ("ringlab", ringlab, 382),
+    ("yoke", yoke, 373),
+    ("ghpush", ghpush, 443),
+    ("rocket", rocket, 156),
+    ("dive", dive, 86),
+    ("isru", isru, 290),
+    ("ghinside", ghinside, 264),
+    ("solar", solar, 64),
+    ("weather", weather, 88),
+    ("dish", dish, 154),
+    ("pano", pano, 164),
+    ("rocket2", rocket2, 266),
 ]
 
 for name, fn, n in SHOTS:
@@ -229,9 +246,22 @@ for name, fn, n in SHOTS:
         sc.render.resolution_x, sc.render.resolution_y = W, H
         print("[film2] 预览", name)
     else:
-        sc.frame_start, sc.frame_end = 1, n
         d = os.path.join(OUT, name); os.makedirs(d, exist_ok=True)
+        # ── 断点续渲：清掉可能的半截 PNG，从最后一帧的下一帧接着渲 ──
+        done = 0
+        for k in range(1, n + 1):
+            fp = os.path.join(d, f"f_{k:04d}.png")
+            if os.path.exists(fp) and os.path.getsize(fp) > 80000:
+                done = k
+            else:
+                break
+        for k in range(done + 1, n + 1):
+            fp = os.path.join(d, f"f_{k:04d}.png")
+            if os.path.exists(fp): os.remove(fp)
+        if done >= n:
+            print("[film2] 跳过(已完成)", name, n); continue
+        sc.frame_start, sc.frame_end = done + 1, n
         sc.render.filepath = os.path.join(d, "f_")
-        print("[film2] 渲染", name, n)
+        print("[film2] 渲染", name, f"{done+1}..{n} / {n}")
         bpy.ops.render.render(animation=True)
 print("[film2] DONE")

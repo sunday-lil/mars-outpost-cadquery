@@ -6,7 +6,7 @@ VO = os.path.join(ROOT, "exports", "audio", "vo")
 OUT = os.path.join(ROOT, "exports", "subtitles"); os.makedirs(OUT, exist_ok=True)
 
 # 幕全局起点 / 各幕旁白在幕内的起始延迟（秒）
-ACTS = [(1, 0.0, 3.2), (2, 30.0, 4.0), (3, 90.0, 3.3), (4, 146.0, 3.2), (5, 221.0, 3.3)]
+ACTS = [(1, 0.0, 3.2), (2, 30.0, 4.0), (3, 90.0, 3.3), (4, 146.0, 3.2), (5, 218.0, 3.3)]
 
 def parse(txt):
     blocks = re.split(r"\n\s*\n", txt.strip())
