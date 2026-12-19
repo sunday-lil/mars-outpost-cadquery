@@ -187,7 +187,7 @@ d.text((110, 62), "QUICK START", font=font(F_MB, 30), fill=GREEN)
 d.text((110, 108), "三步复现 · 任何人都能跑起来", font=font(F_B, 62), fill=TXT)
 steps = [("①", "生成模型与文档", ".venv\\Scripts\\python.exe src\\mars_outpost.py", "约 60 秒 → GLB / STEP / STL / 三视图 / Word"),
          ("②", "叠加地形与叶菜", "blender -b -P blender\\overlay.py", "导入高模 + 地形 + 664 株叶菜 → 出定片"),
-         ("③", "渲染运镜与成片", "blender -b -P blender\\make_film2.py", "12 组镜头 → tools/make_reel.sh → MP4")]
+         ("③", "渲染运镜与成片", "blender -b -P blender\\make_film2.py", "13 个机位 → tools/assemble_final.py → MP4")]
 y = 218
 for no, t, cmd, out in steps:
     d.rounded_rectangle([110, y, 1810, y + 160], radius=18, fill=PANEL, outline=(50, 58, 68), width=2)
