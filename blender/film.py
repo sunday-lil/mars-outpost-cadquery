@@ -91,65 +91,64 @@ GH_C = (-70.0, 130.0, 12.0)
 ISRU_C = (80.0, -120.0, 8.0)
 
 
-def shot1(cam):
-    """开场：低空从西北角切入，掠过温室侧翼向基地推进（7 s）"""
-    key(cam, 1, (-300, 150, 52), (-120, 60, 30), fstop=5.0)
-    key(cam, 84, (-212, 104, 36), (-70, 30, 44), fstop=4.0)
-    key(cam, 168, (-140, 74, 27), (-45, 5, 52), fstop=3.2)
+RING_C = (-37.5, 0.0, 47.0)
+GH_C = (-70.0, 130.0, 14.0)
+ISRU_C = (84.0, -120.0, 8.0)
 
 
-def shot2(cam):
-    """环绕居住环：北侧高位绕行，轭环 / 滚轮 / 舷窗依次入画（7 s）"""
-    r0, r1 = 148, 118
-    a0, a1 = math.radians(158), math.radians(52)
-    n = 168
+def shot1(cam, lens=32):
+    """定场：西北高位缓推，温室做前景、环体与塔架居中（6 s）"""
+    cam.data.lens = lens
+    key(cam, 1, (-262, 138, 88), (-42, 12, 36), fstop=8.0)
+    key(cam, 144, (-196, 108, 66), (-40, 8, 40), fstop=8.0)
+
+
+def shot2(cam, lens=40):
+    """环绕：北侧高位绕行，轭环与滚轮入画（6 s）"""
+    cam.data.lens = lens
+    r0, r1 = 112.0, 94.0
+    a0, a1 = math.radians(112), math.radians(62)
     for i in range(5):
         t = i / 4
         a = a0 + (a1 - a0) * t
         r = r0 + (r1 - r0) * t
-        z = 26 + 30 * t
-        key(cam, 1 + int(n * t),
-            (RING_C[0] + r * math.cos(a), RING_C[1] + r * math.sin(a), z),
+        key(cam, 1 + int(144 * t),
+            (RING_C[0] + r * math.cos(a), RING_C[1] + r * math.sin(a), 26 + 30 * t),
             RING_C, fstop=2.8)
 
 
-def shot3(cam):
-    """贴地横移：从温室与塔架之间滑过，环体在头顶展开（6 s）"""
-    key(cam, 1, (-196, 52, 15), (-60, 8, 46), fstop=3.4)
-    key(cam, 72, (-120, 66, 18), (-38, 6, 50), fstop=3.0)
-    key(cam, 144, (-40, 82, 24), RING_C, fstop=3.4)
+def shot3(cam, lens=24):
+    """低角度推进：从西侧钻到环体下方，仰视（6 s）"""
+    cam.data.lens = lens
+    key(cam, 1, (-138, 16, 7), (-60, 4, 30), fstop=4.0)
+    key(cam, 144, (-97, 4, 13), (-37.5, 0, 47), fstop=3.2)
 
 
-def shot4(cam):
-    """温室：从外推近，穿过玻璃进棚内，最后掠过水培架（7 s）"""
-    key(cam, 1, (-206, 268, 40), GH_C, fstop=5.0)
-    key(cam, 84, (-128, 196, 20), GH_C, fstop=3.2)
-    key(cam, 168, (-88, 152, 6.0), (-70, 130, 3.2), fstop=2.0)
+def shot4(cam, lens=28):
+    """温室：外部推近 → 穿过玻璃 → 落到水培架前（6 s）"""
+    cam.data.lens = lens
+    key(cam, 1, (-214, 272, 44), GH_C, fstop=5.6)
+    key(cam, 72, (-146, 206, 22), GH_C, fstop=3.5)
+    key(cam, 144, (-92, 150, 4.5), (-66, 128, 4.0), fstop=2.0)
 
 
-def shot5(cam):
-    """收尾：升高后撤，仰望环体与塔架同框，再拉到全站（7 s）"""
-    key(cam, 1, (18, 132, 46), (-34, 10, 40), fstop=4.0)
-    key(cam, 84, (96, 214, 78), (-24, 8, 30), fstop=4.5)
-    key(cam, 168, (196, 320, 142), (-6, 6, 20), fstop=5.6)
+def shot5(cam, lens=40):
+    """横移：沿 ISRU 站与火星车侧面平移（6 s）"""
+    cam.data.lens = lens
+    key(cam, 1, (22, -172, 11), (56, -84, 14), fstop=2.8)
+    key(cam, 144, (112, -166, 10), (86, -118, 8), fstop=2.8)
 
 
-def shot6(cam):
-    """发射区：贴地仰拍火箭底部与塔架（5 s）"""
-    key(cam, 1, (176, 44, 12), (128, 92, 56), fstop=3.2)
-    key(cam, 60, (166, 62, 16), (128, 92, 78), fstop=3.0)
-    key(cam, 120, (154, 82, 22), (128, 92, 104), fstop=3.6)
+def shot6(cam, lens=32):
+    """收束：正北升起后撤，环体居中、全站入画（6 s）"""
+    cam.data.lens = lens
+    key(cam, 1, (0, 168, 38), (-26, 8, 38), fstop=5.6)
+    key(cam, 72, (22, 244, 86), (-18, 10, 30), fstop=8.0)
+    key(cam, 144, (64, 342, 152), (-12, 10, 22), fstop=11.0)
 
 
-def shot7(cam):
-    """黄昏收束：逆光掠过居住环，进入片尾（6 s）"""
-    key(cam, 1, (26, -206, 46), (RING_C[0] + 6, 0, 58), fstop=4.0)
-    key(cam, 72, (-20, -168, 50), RING_C, fstop=3.4)
-    key(cam, 144, (-70, -128, 56), RING_C, fstop=4.6)
-
-
-SHOTS = {1: (shot1, 168), 2: (shot2, 168), 3: (shot3, 144),
-         4: (shot4, 168), 5: (shot5, 168), 6: (shot6, 120), 7: (shot7, 144)}
+SHOTS = {1: (shot1, 144), 2: (shot2, 144), 3: (shot3, 144),
+         4: (shot4, 144), 5: (shot5, 144), 6: (shot6, 144)}
 
 
 # ══════════════════════════════════════════════════════════════
