@@ -844,8 +844,9 @@ def build_rover():
                               .rotate((0, 0, 0), (1, 0, 0), 90).translate(p))
         links.append(side)
     for s in (-1, 1):                                    # 横杆支柱(接到车身)
-        links.append(post(1.3, 5).translate((2, s * (BW / 2 - 1), 19)))
-    links.append(strut((2, -BW / 2, 23.5), (2, BW / 2, 23.5), 1.1))  # 差速横杆
+        links.append(post(1.3, 5).translate((11, s * (BW / 2 - 1), 19)))
+    # 差速横杆放在帆板前方的 x=11（原先 x=2 正好悬在帆板上方 1.6 mm，像黑杠压着板）
+    links.append(strut((11, -BW / 2, 23.5), (11, BW / 2, 23.5), 1.1))
 
     # ── 5. 桅杆 + 双目相机 ──
     mast = (post(1.6, 20).translate((14, -11, 19.5))
@@ -859,17 +860,22 @@ def build_rover():
 
     # ── 6. 高增益天线 + 样品缓存架 ──
     hga_post = post(1.1, 8).translate((-14, 11, 19.5))
-    hga = (post(6.5, 1.2).rotate((0, 0, 0), (1, 0, 0), 35)
-           .translate((-14, 11, 27)))
+    hga = (post(5.0, 1.1).union(
+               cq.Workplane("XY").circle(5.0).circle(4.2).extrude(1.6).translate((0, 0, -0.5)))
+           .rotate((0, 0, 0), (1, 0, 0), 40)
+           .translate((-14, 11, 28.0)))   # 碟底压在立柱顶 27.5 上，不悬空
     cache = cq.Workplane("XY").workplane(offset=20).box(7, 16, 4).translate((-24, 0, 0))
     for i in range(5):
         cache = cache.union(post(1.0, 6).translate((-24, -8 + i * 4, 21)))
 
     # ── 7. 车载采样机械臂(零件与装配流程同资料 机械臂2.py) ──
     # 基座法兰坐在前甲板 (20, 8); 目标点取车前地面 (R=15, 比枢轴低 37.4)
+    # 目标点选在车头前下方 (r=38, dz=-10)：IK 给出 t1≈+8.4°、t2≈-53.5°，
+    # 大臂微微上扬、小臂向前下方伸出、夹爪朝前下——肘朝上的标准采样姿态。
+    # （旧目标 (15,-27) 解出 t1≈-22°、t2≈-92°，肘朝下、小臂折回，看着像倒挂。）
     arm, (_t1, _t2, _ok) = assemble_robotic_arm(
-        15.0, -27.0, 45.0, 35.0, pivot_z=0.0)
-    arm = arm.translate((20.0, 8.0, 19.6 + 16.0 * ARM_S))
+        38.0, -10.0, 45.0, 35.0, pivot_z=0.0)
+    arm = arm.translate((21.0, 0.0, 19.6 + 16.0 * ARM_S))      # 基座居中坐在前甲板
 
     dx, dy = POS_ROVER
     pos = (dx, dy, BASE_H + R_W)
@@ -971,13 +977,16 @@ def build_rocket():
         legs.append(post(7, 3).translate((foot[0], foot[1], 0)))
 
     dx, dy = POS_ROCKET
-    z0 = BASE_H + 10
+    z0 = BASE_H + 10                      # 着陆腿落脚点：平台抬高环顶面 10 mm
+    # 动力段堆叠底部（grill_sleeve 内置 +20）再叠 z0 会悬空 22 mm，
+    # 这里把四段动力/箭体统一回落 20 mm，使散热套底面正好坐在平台面 z=8 上。
+    z_eng = z0 - 20
     return [
         ("着陆平台", pad.translate((dx, dy, BASE_H))),
-        ("散热格栅", grill_sleeve.translate((dx, dy, z0))),
-        ("加速器喷管", ion_nozzle.translate((dx, dy, z0))),
-        ("推进器机身", ion_body.translate((dx, dy, z0))),
-        ("返回火箭", hull.translate((dx, dy, z0))),
+        ("散热格栅", grill_sleeve.translate((dx, dy, z_eng))),
+        ("加速器喷管", ion_nozzle.translate((dx, dy, z_eng))),
+        ("推进器机身", ion_body.translate((dx, dy, z_eng))),
+        ("返回火箭", hull.translate((dx, dy, z_eng))),
         ("发动机喷管", compound_of(legs).translate((dx, dy, z0))),
     ]
 
@@ -1417,18 +1426,42 @@ def build_hi_isru():
 
 # ── 4. 低温管路：6 段沿东侧接到着陆平台 ──
 def build_hi_pipes():
-    z = BASE_H + m(0.5)
+    """低温管路：从 ISRU 站北壁引出，向东绕开实验室，再北行接入着陆平台南缘。
+
+    走线 (米): (86,-111.6) → (138,-111.6) → (138,24)  与并行的第二条
+    (94,-108.8) → (141,-108.8) → (141,24)。全部避开：
+      实验室 x22..137 / y-21..21、着陆平台 y≥25、光伏阵 x≤25 / y≤-94。
+    """
+    z = BASE_H + m(0.8)
     parts = []
-    for i, (x_m, y_m) in enumerate([(150, -80), (150, -20), (150, 40),
-                                    (157, -80), (157, -20), (157, 40)]):
-        p0 = (m(x_m), m(y_m) - m(30), z)
-        p1 = (m(x_m), m(y_m) + m(30), z)
-        parts.append(strut(p0, p1, m(1.0) if i < 3 else m(0.8)))
-        for k in range(4):
-            t = (k + 0.5) / 4
-            px, py = p0[0], p0[1] + (p1[1] - p0[1]) * t
-            parts.append(cq.Workplane("XY").circle(m(0.35))
-                         .extrude(z - BASE_H).translate((px, py, BASE_H)).val())
+    routes = [  # (起点, 拐点, 终点, 半径m)
+        ((86.0, -111.6), (138.0, -111.6), (138.0, 26.5), 1.0),
+        ((94.0, -108.8), (141.0, -108.8), (141.0, 26.5), 0.8),
+    ]
+    for (p0m, p1m, p2m, rm) in routes:
+        A = (m(p0m[0]), m(p0m[1]), z)
+        B = (m(p1m[0]), m(p1m[1]), z)
+        C = (m(p2m[0]), m(p2m[1]), z)
+        parts.append(strut(A, B, m(rm)))
+        parts.append(strut(B, C, m(rm)))
+        # 弯头球，避免直角处断开
+        parts.append(cq.Workplane("XY").sphere(m(rm)).translate(B).val())
+        # 支墩：沿两段直管每 ~12 m 一个
+        for k in range(1, 9):
+            t = k / 9
+            px = A[0] + (B[0] - A[0]) * t; py = A[1]
+            parts.append(cq.Workplane("XY").circle(m(0.35)).extrude(z - BASE_H)
+                         .translate((px, py, BASE_H)).val())
+        for k in range(1, 11):
+            t = k / 11
+            py = B[1] + (C[1] - B[1]) * t; px = B[0]
+            parts.append(cq.Workplane("XY").circle(m(0.35)).extrude(z - BASE_H)
+                         .translate((px, py, BASE_H)).val())
+    # 第二条管与 ISRU 北壁的短接头
+    parts.append(strut((m(94.0), m(-112.5), z), (m(94.0), m(-108.8), z), m(0.8)))
+    # 两条管在拐角处的横向连络管
+    parts.append(strut((m(138.0), m(-111.6), z), (m(141.0), m(-108.8), z), m(0.35)))
+    parts.append(strut((m(138.0), m(24.6), z), (m(141.0), m(24.6), z), m(0.35)))
     return [("低温管路", compound_of(parts))]
 
 
