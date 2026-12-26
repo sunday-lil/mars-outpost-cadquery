@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>赤星前哨 3D 交互模型</title>
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.3.0/model-viewer.min.js"></script>
+<script type="module" src="./vendor/model-viewer.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0d14;color:#f4f1eb;font-family:"Microsoft YaHei",sans-serif;overflow:hidden}
 model-viewer{display:block;width:100vw;height:100vh;background:radial-gradient(ellipse at 50% 43%,#172c42 0%,#0b0d14 67%);--poster-color:transparent}
@@ -19,6 +19,6 @@ h1{margin:0 0 7px;font-size:clamp(25px,3vw,42px);letter-spacing:.04em}p{margin:0
 <script>
 const m=document.querySelector('#m'),s=document.querySelector('#status');
 m.addEventListener('load',()=>{s.textContent='模型已载入 · 拖拽旋转 / 滚轮缩放';s.classList.remove('bad');setTimeout(()=>s.remove(),4200)});
-m.addEventListener('error',()=>{s.textContent='模型加载失败：请从本机 HTTP 地址打开，不要双击 file:// 文件';s.classList.add('bad')});
-if(location.protocol==='file:'){s.textContent='请从本机 HTTP 地址打开（file:// 会拦截模型）';s.classList.add('bad')}
+m.addEventListener('error',()=>{s.textContent='模型加载失败：请通过 start_viewer.py 以本地 HTTP 打开，不要双击 file:// 文件';s.classList.add('bad')});
+if(location.protocol==='file:'){s.textContent='请运行 start_viewer.py 后打开 http://127.0.0.1:8765/3D_Viewer.html';s.classList.add('bad')}
 </script></body></html>

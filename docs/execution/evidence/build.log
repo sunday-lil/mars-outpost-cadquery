@@ -1,0 +1,6 @@
+rover body <-> arm: gap=0 model mm, valid=True/True
+tower truss <-> dish/heart mount: gap=0 model mm, valid=True/True
+ISRU station <-> cryo pipe: gap=0 model mm, valid=True/True
+ring shell <-> 24 support rollers: gap=7.10543e-15 model mm, valid=True/True
+24 support rollers <-> yoke/towers: gap=1.59036e-12 model mm, valid=True/True
+exported exports\v3\station.glb

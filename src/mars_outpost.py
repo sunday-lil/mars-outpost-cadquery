@@ -59,7 +59,8 @@ MAKE_STEP = True          # 导出 STEP（可编辑）
 MAKE_STL = True           # 导出 STL（打印）
 MAKE_GLB = True           # 导出 GLB（渲染/网页）
 MAKE_SVG = True           # 导出三视图
-MAKE_DOCS = True          # 生成 Word 文档
+MAKE_DOCS = True          # 生成 Word 文档（可用命令行 --no-docs 关闭）
+GLB_TESSELLATION_TOL = float(__import__('os').environ.get('OUTPOST_GLB_TOL', '0.2'))  # GLB 网格弦公差（模型 mm）
 
 # ── 作者信息（改这里，封面与文档全文同步）──
 STUDENT_NAME = "张莫轩"
@@ -68,25 +69,44 @@ SCHOOL_NAME = "河北省秦皇岛市经济技术开发区第一中学"
 ADVISOR_NAME = "董红涛"                  # 指导教师姓名
 SUBMIT_DATE = "＿＿＿＿年＿＿月＿＿日"      # 提交日期（待填）
 
-# ── 关键尺寸（其余尺寸在各设施函数顶部，同样集中）──
-BASE_R, BASE_H = 300, 0                   # 基座半径（仅用于布局参考）/ 地面高度（地形由 Blender 提供）
-RING_R, RING_TUBE, RING_WALL = 52.0, 13.0, 1.6   # 居住环中心半径 / 管半径 / 壁厚
-RING_Z = 74.0                             # 环心高度
-# 形变批处理时用环境变量覆盖（不设则用默认值；普通运行完全不受影响）
+# ── 唯一参数区（改这里后重跑，所有派用量随之变化）──
+# 模型 CAD 坐标单位：模型 mm；展示比例 1 模型 mm = 0.625 m（见 blender/overlay.py）
+BASE_R, BASE_H = 300, 0                   # 基座参考半径 / 地面高度
+RING_R, RING_TUBE, RING_WALL = 52.0, 13.0, 1.6   # 环中心半径 / 管半径 / 壁厚（模型 mm）
+RING_Z = 74.0                             # 环心高度（模型 mm）
+# 环境变量覆盖只用于离线参数扫描 tools/stages3.py；不设置时使用上面的默认值
 import os as _os
 RING_R = float(_os.environ.get("OUTPOST_RING_R", RING_R))
 RING_TUBE = float(_os.environ.get("OUTPOST_RING_TUBE", RING_TUBE))
 RING_WALL = float(_os.environ.get("OUTPOST_RING_WALL", RING_WALL))
 RING_Z = float(_os.environ.get("OUTPOST_RING_Z", RING_Z))
-LAB_R, LAB_L = 22, 60                     # 实验舱半径 / 长度
-PANEL_N = 5                               # 光伏板数量
-SUN_ELEV = 30                             # 太阳高度角（决定板面倾角）
-DISH_F, DISH_D = 45, 120                  # 抛物面焦距 / 口径
-X_BAND_FREQ = 8.4e9                       # X 波段频率
+LAB_R, LAB_L = 32, 120                    # 实验舱半径 / 长度
+SUN_ELEV, PANEL_N = 35, 4                 # 太阳高度角(度) / 光伏板数量
+TOWER_H, EARTH_ELEV = 190, 40             # 塔高 / 天线倾角（模型 mm、度）
+DOME_R, DOME_H, DOME_RIBS = 80, 60, 10    # 旧穹顶参考值（当前主环见 build_dome）
+ROCKET_H = 210                            # 返回火箭主体总高（模型 mm）
+ROCK_SEED, ROCK_N = 2026, 20              # 岩石随机种子 / 数量
+DISH_F, DISH_D = 45, 120                  # 抛物面焦距 / 口径（模型 mm）
+X_BAND_FREQ = 8.4e9                       # X 波段中心频率 (Hz)
 
-# ── 场地坐标（各设施落位）──
-POS_DOME = (-12, 0)
-POS_LAB = (28, 0)
+# 阶段一：离子推进器概念动力段（仅外形与散热示意，不是已验证飞行发动机）
+ION_BODY_R, ION_BODY_L = 28, 85
+ION_NOZZLE_R, ION_NOZZLE_L = 18, 40
+GRILL_SLOTS, GRILL_TILT = 24, 15
+GRILL_R_OUT, GRILL_R_IN = 42, 30
+GRILL_H, GRILL_BLADE_W, GRILL_TOLERANCE = 60, 3, 1
+
+# 阶段二：旋转抛物面天线构件
+DISH_WALL, DISH_FLANGE_W, DISH_FLANGE_T, DISH_SAMPLE_N = 2, 6, 4, 48
+FEED_R_BACK, FEED_R_APERTURE = 6.0, 12.0
+FEED_H = 16.0
+FEED_HOLE_D, FEED_HOLE_DEPTH = 8.0, 12.0
+FEED_ARM_R0, FEED_ARM_R1 = 1.8, 1.2
+
+# 各系统落位（CAD 坐标，模型 mm；按功能分区）
+POS_DOME, POS_LAB = (-60, 0), (68, 0)
+POS_TOWER, POS_ROVER = (95, 150), (75, -120)
+POS_ROCKET, POS_WEATHER = (195, 105), (-160, 100)
 POS_SOLAR = (-156, -190)
 
 # -*- coding: utf-8 -*-
@@ -159,49 +179,6 @@ import cadquery as cq
 # =====================================================================
 # 一、参数区（改这里, 全站自动重建）
 # =====================================================================
-BASE_R, BASE_H = 300, 0            # 基座半径 / 地面高度（地形由 Blender 提供）
-DOME_R, DOME_H, DOME_RIBS = 80, 60, 10   # 穹顶半径 / 矢高 / 肋数
-LAB_R, LAB_L = 32, 120             # 实验舱半径 / 长度
-SUN_ELEV, PANEL_N = 35, 4          # 太阳高度角(度) / 太阳能板数
-TOWER_H, DISH_D, EARTH_ELEV = 190, 120, 40   # 塔高 / 大天线口径 / 对地仰角
-ROCKET_H = 210                     # 返回火箭主体(机身段+整流罩)总高
-ROCK_SEED, ROCK_N = 2026, 20       # 岩石随机种子 / 数量
-
-# --- 阶段一: 离子推进器动力总成 + 24 槽散热格栅 ---
-ION_BODY_R, ION_BODY_L = 28, 85     # 推进器机身半径 / 长度
-ION_NOZZLE_R, ION_NOZZLE_L = 18, 40 # 加速器喷管半径 / 长度
-GRILL_SLOTS = 24                    # 散热格栅槽数(24 组刀具体圆周阵列)
-GRILL_TILT = 15                     # 百叶窗倾斜角(度)——斯蒂芬-玻尔兹曼热辐射优化
-GRILL_R_OUT, GRILL_R_IN = 42, 30   # 散热套外/内半径
-GRILL_H = 60                        # 散热套高度
-GRILL_BLADE_W = 3                   # 单个切削刀片宽度
-GRILL_TOLERANCE = 1                 # Z-Fighting 容差: 刀片两端贯通预留(mm)
-
-# --- 阶段二: 旋转抛物面高增益天线(集成于深空通信塔) ---
-DISH_F = 45                         # 抛物面焦距 f(mm), z = r²/(4f)
-DISH_WALL = 2                       # 反射体壁厚(mm)
-DISH_FLANGE_W = 6                   # 法兰圈宽度
-DISH_FLANGE_T = 4                   # 法兰圈厚度
-DISH_SAMPLE_N = 48                  # 微积分点集离散采样数
-X_BAND_FREQ = 8.4e9                 # X 波段中心频率(Hz)
-
-# --- 焦点馈源喇叭(多截面放样 loft + 微波谐振腔) ---
-FEED_R_BACK, FEED_R_APERTURE = 6.0, 12.0   # 喉部(焦点处)半径 / 喇叭口半径
-FEED_H = 16.0                              # 喇叭轴向高度
-FEED_HOLE_D, FEED_HOLE_DEPTH = 8.0, 12.0   # 谐振腔直径 / 深度(留 4mm 金属封底)
-FEED_ARM_R0, FEED_ARM_R1 = 1.8, 1.2        # 支撑臂根部 / 端部半径(锥形杆)
-
-# 各系统落位(x, y) —— 按功能分区:
-#   核心科研区(穹顶+实验舱+廊道): 中央
-#   能源区(太阳能翼阵): 南侧
-#   通信区(深空通信塔+大天线): 东北
-#   发射区(着陆平台+火箭+离子推进器): 东南
-#   探测区(火星车): 西南
-#   环境监测区(气象站): 西北
-POS_DOME, POS_LAB = (-60, 0), (68, 0)
-POS_TOWER, POS_ROVER = (95, 150), (75, -120)
-POS_ROCKET, POS_WEATHER = (195, 105), (-160, 100)
-POS_SOLAR = (-156, -190)
 
 # =====================================================================
 # 二、材质表（glTF 2.0 PBR 参数, Blender 原生识别）
@@ -447,16 +424,44 @@ def build_terrain():
             ("火星岩石", compound_of(rocks + chips))]
 
 
-def calculate_artificial_gravity_rpm(radius_m=60.0, target_g=3.72):
-    """人工重力转速求解(课程 Lesson 09 任务 1)。
+MARS_SURFACE_G = 3.72          # 火星表面重力加速度参考值 (m/s²)
+MODEL_TO_METRE = 0.625         # 1 模型 mm → 0.625 m（与 blender/overlay.py 一致）
 
-    a = ω²R  →  ω = sqrt(a / R),  RPM = 60ω / 2π
-    target_g 默认取火星重力 3.72 m/s²(在火星表面补足到当地重力)。
+
+def ring_gravity_state(radius_m, rpm, mars_g=MARS_SURFACE_G):
+    """地面旋转环的运动学与等效重力（概念计算，不是结构安全认证）。
+
+    环轴竖直时，火星重力 g 向下；旋转参考系给出径向向外的惯性效应
+    a_rot = ω²R。静止站立者等效重力大小 sqrt(g² + a_rot²)，方向偏离竖直：
+    tan(倾斜角) = a_rot / g。停转时 a_rot=0，但火星重力仍存在。
     """
+    if radius_m <= 0 or rpm < 0:
+        raise ValueError("radius_m must be >0 and rpm >= 0")
+    omega = 2.0 * math.pi * rpm / 60.0
+    a_rot = omega * omega * radius_m
+    resultant = math.hypot(mars_g, a_rot)
+    tilt = math.degrees(math.atan2(a_rot, mars_g))
+    return {"radius_m": radius_m, "rpm": rpm, "omega_rad_s": omega,
+            "radial_accel_m_s2": a_rot, "mars_g_m_s2": mars_g,
+            "resultant_m_s2": resultant, "tilt_from_vertical_deg": tilt}
+
+
+def calculate_artificial_gravity_rpm(radius_m=60.0, target_g=3.72):
+    """求产生指定径向向心加速度 a_rot 所需的转速。
+
+    旧名称保留以兼容调用方；target_g 这里是“径向向心加速度目标”，
+    不等于地面旋转环的等效重力大小。等效重力请用 ring_gravity_state()。
+    """
+    if radius_m <= 0 or target_g < 0:
+        raise ValueError("radius_m must be >0 and target_g >= 0")
     omega = math.sqrt(target_g / radius_m)
     rpm = (60.0 * omega) / (2.0 * math.pi)
+    state = ring_gravity_state(radius_m, rpm)
     return {"radius_m": radius_m, "target_g": target_g,
-            "omega_rad_s": round(omega, 4), "rpm": round(rpm, 2)}
+            "omega_rad_s": round(omega, 4), "rpm": round(rpm, 2),
+            "radial_accel_m_s2": round(target_g, 4),
+            "resultant_m_s2": round(state["resultant_m_s2"], 4),
+            "tilt_from_vertical_deg": round(state["tilt_from_vertical_deg"], 2)}
 
 
 def build_dome():
@@ -1251,7 +1256,53 @@ def _ring_polar(cx, cy, r, deg):
 
 
 # ── 1. 静态支承轭环 + 4 座格构塔 + 滚轮 + 回转支承 ──
-def build_hi_support():
+def support_roller_specs():
+    """返回 3 排滚轮 (半径 rr, 径向位置 rc, 高度 dz, 方位角偏移 th_off)。
+
+    环管截面为圆：半径 RING_TUBE，中心线半径 RING_R，高度 RING_Z。
+    轭环由 48 段直弦组成，弦中点半径 = R_SUP*cos(3.75°)；弦杆半径中排 0.34，
+    上下排 0.30 且高度 Z±m(5.5)。球心在弦中点方位、与环管和轭环弦杆相切。
+    """
+    R_OUT = RING_R + RING_TUBE
+    R_SUP = R_OUT + m(6.0)
+    chord_mid_r = R_SUP * math.cos(math.radians(360.0 / (2 * 48)))
+    specs = []
+    for dz, yoke_dz, yoke_tube, th_off in ((m(5.0), m(5.5), 0.30, 18.75), (0.0, 0.0, 0.34, 11.25), (-m(5.0), -m(5.5), 0.30, 18.75)):
+        lo, hi = 0.02, 20.0
+        for _ in range(80):
+            rr = (lo + hi) / 2.0
+            reach = RING_TUBE + rr
+            if reach <= abs(dz):
+                lo = rr; continue
+            rc = RING_R + math.sqrt(reach * reach - dz * dz)
+            # 到弦杆中心线的距离（径向差 + 高度差）应等于 rr + 弦杆半径
+            dr = chord_mid_r - rc
+            if dr <= 0:
+                hi = rr; continue
+            dist = math.hypot(dr, yoke_dz - dz)
+            if dist > rr + yoke_tube:
+                lo = rr
+            else:
+                hi = rr
+        rr = (lo + hi) / 2.0
+        rc = RING_R + math.sqrt((RING_TUBE + rr) ** 2 - dz * dz)
+        specs.append((rr, rc, dz, th_off))
+    return specs
+
+
+def build_ring_rollers():
+    """仅滚轮球的复合体（与 build_hi_support 同一数据源，用于接触验收）。"""
+    cx, cy = POS_DOME
+    parts = []
+    for k in range(8):
+        for (rr, rc, dz, th_off) in support_roller_specs():
+            th = 45.0 * k + th_off
+            d = _ring_polar(cx, cy, rc, th)
+            parts.append(cq.Workplane("XY").sphere(rr).translate((*d, RING_Z + dz)).val())
+    return compound_of(parts)
+
+
+def build_hi_support(include_rollers=True):
     """居住环的支承体系：塔 → 静态轭环 → 滚轮 → 转环；中央回转支承。"""
     R_MAJ, R_TUBE, Z = RING_R, RING_TUBE, RING_Z   # 与 build_dome 一致，跟随参数区（模型 mm）
     R_OUT = R_MAJ + R_TUBE
@@ -1301,12 +1352,14 @@ def build_hi_support():
                     parts.append(strut(corner(t, a), corner(t2, b), 0.15))
                     parts.append(strut(corner(t, b), corner(t2, a), 0.15))
 
-    # 滚轮：8 组 × 3
-    for k in range(8):
-        th = 45.0 * k + 11.25
-        d = _ring_polar(cx, cy, R_SUP - 0.9, th)
-        for dz in (-m(5.0), 0.0, m(5.0)):
-            parts.append(cq.Workplane("XY").sphere(0.55).translate((*d, Z + dz)).val())
+    # 滚轮：8 组 × 3 排（上下两排错开 7.5° 到相邻弦中点，避免球体互穿）
+    # 每只球同时与环管外壁、轭环弦杆内表面相切，半径由两处接触方程求解。
+    if include_rollers:
+        for k in range(8):
+            for (rr, rc, dz, th_off) in support_roller_specs():
+                th = 45.0 * k + th_off
+                d = _ring_polar(cx, cy, rc, th)
+                parts.append(cq.Workplane("XY").sphere(rr).translate((*d, Z + dz)).val())
 
     # 中央回转支承
     parts.append(cq.Workplane("XY").circle(m(18.0)).extrude(m(1.8)).val())
@@ -2083,7 +2136,7 @@ def write_glb(assy, path):
 
     for i, (shape, name, loc, _c) in enumerate(assy):
         name = name.split("/")[-1]        # 去掉装配路径前缀, 只留零件名
-        verts, tris = tessellate(shape.moved(loc))
+        verts, tris = tessellate(shape.moved(loc), tol=GLB_TESSELLATION_TOL)
         normals = smooth_normals(verts, tris)
         uvs = gen_uv(verts, tris)                           # ★ 生成 UV 坐标
         v_data = struct.pack(f"<{len(verts) * 3}f",
@@ -3286,18 +3339,29 @@ def export_all():
 
 
 def main():
+    import argparse
+    global MAKE_DOCS, OUT
+    ap = argparse.ArgumentParser(description="赤星前哨 · 火星科研站 CadQuery 参数化建模")
+    ap.add_argument("--no-docs", action="store_true", help="只建模导出，不生成 Word/演示脚本")
+    ap.add_argument("--out", default=None, help="输出目录（默认 exports/）")
+    args = ap.parse_args()
+    if args.no_docs:
+        MAKE_DOCS = False
+    if args.out:
+        OUT = Path(args.out); OUT.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     export_all()
     if MAKE_DOCS:
         print("[docs] 生成参赛文档 ……")
-        for fn, name in ((build_entry_doc, "作品创作说明_探秘火星逐梦太空.docx"),
-                         (build_plan_docs, "演示视频脚本.md / 作品创作说明.docx")):
+        # 旧版文档生成器含历史口径，只写带“旧版草稿”前缀的文件，避免覆盖 V4 修订版交付。
+        for fn, name in ((build_entry_doc, "旧版草稿_作品创作说明_探秘火星逐梦太空.docx"),
+                         (build_plan_docs, "旧版草稿_演示视频脚本.md / 作品创作说明.docx")):
             try:
                 fn()
                 print(f"      OK  {name}")
             except Exception as e:
                 print(f"      跳过 {name}（{type(e).__name__}: {e}）")
-    print(f"完成，用时 {time.time()-t0:.1f}s。成果在 exports/ 与 docs/。")
+    print(f"完成，用时 {time.time()-t0:.1f}s。成果在 {OUT}。")
 
 
 if __name__ == "__main__":

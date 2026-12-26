@@ -1,0 +1,79 @@
+{
+  "project": "赤星前哨 · 火星科研站 V4",
+  "generated": "2026-12-26T19:43:52",
+  "files": {
+    "3D_Viewer.html": {
+      "bytes": 2268,
+      "sha256": "c431a9f5a7aa6403e49ba55f94a35e4d14b4f7aa989ae6f594d41d6ff48577af"
+    },
+    "final_demo_raw.mp4": {
+      "bytes": 101853118,
+      "sha256": "6e4b728e3bbb386efa5d8f4fb58ac9e0557db1b11a2b24bb791c121c6769b635"
+    },
+    "manifest.json": {
+      "bytes": 2455,
+      "sha256": "9426449c21e193c7ca5d5b592ff64a5147ebb333e05b5208292bbe86da5e4de7"
+    },
+    "morph.gif": {
+      "bytes": 887940,
+      "sha256": "7f0843ca05913728440eb4ad2406aa97c01b16a7cfe06f0f0f495a29adce28a9"
+    },
+    "poster.jpg": {
+      "bytes": 337170,
+      "sha256": "774f0d0a0ba6ade08a78e4850886ec3021d4de2e18d09f5f6584f55de8fa9b3b"
+    },
+    "project_facts.json": {
+      "bytes": 1661,
+      "sha256": "b2e7bde17db20c03e885c161084fee5943c4f9b3fbb9eab1234290242386d5eb"
+    },
+    "start_viewer.py": {
+      "bytes": 993,
+      "sha256": "7193c47850f3c4cde2465889ff41ef42008d1a412fafb307dad45b0d021b13cb"
+    },
+    "station.glb": {
+      "bytes": 66724636,
+      "sha256": "0e8fbcc5cd4b18f5916051f0f7b82a2a5fa897a3f3d68075a781d32494e509e3"
+    },
+    "station.step": {
+      "bytes": 15518445,
+      "sha256": "9a0f3635175c0c1e6eede42a9c190e125b9663da54027435ba0d4bf2c3a36fd9"
+    },
+    "station.stl": {
+      "bytes": 93065634,
+      "sha256": "a9abbfa2155007c43106265fd7e41a1bce7c4168f8d254bdd30190d1d79b96d4"
+    },
+    "storyboard.md": {
+      "bytes": 6122,
+      "sha256": "6cb8848eb6603642d15d3750d35181d3f40ad72e81f1ddedd9696d7a8d3aa943"
+    },
+    "vendor/model-viewer.min.js": {
+      "bytes": 902566,
+      "sha256": "37b50859188ef6cc4426e5c6d78da3ef2ddf0f8f7272f69578ef1dcd25be8237"
+    },
+    "作品创作说明_探秘火星逐梦太空_修订版.docx": {
+      "bytes": 2280885,
+      "sha256": "85d4882df6ffc528266db5daa27290af3df7fdbd1b913eb327ec3aa9a2ea5d61"
+    },
+    "启动查看器.bat": {
+      "bytes": 74,
+      "sha256": "f407dfc13fb3981dbada007db04f93474c568b5f914940f25669b01c972481df"
+    },
+    "探秘火星逐梦太空_作品演示视频.mp4": {
+      "bytes": 47595816,
+      "sha256": "f4bde758f4ad59e1ba4e321c9f6371c58cc263bb9ef22199a32183aad6c38f40"
+    },
+    "网页使用说明.md": {
+      "bytes": 545,
+      "sha256": "27a0c33aca33f7b477ebcb1af3a7f4a04f2b309620399c3710c36ef616951d36"
+    },
+    "解说.srt": {
+      "bytes": 4964,
+      "sha256": "689726e6ec77abc2bb69ea1b76477d8d8c964026574b9c70a0de6290c2137f2d"
+    },
+    "赤星前哨_答辩汇报.pptx": {
+      "bytes": 10634072,
+      "sha256": "8e96d1559b1fdee94bbac2b6d8120ce16c973482cf78d857c5dd196bd9ee838d"
+    }
+  },
+  "facts_source": "docs/project_facts.json"
+}

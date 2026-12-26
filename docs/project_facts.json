@@ -1,0 +1,54 @@
+{
+  "project": "赤星前哨 · 火星科研站",
+  "grade": "初中组",
+  "author": "张莫轩",
+  "advisor": "董红涛",
+  "unit": {
+    "cad": "模型 mm",
+    "display_scale_m_per_model_mm": 0.625
+  },
+  "ring": {
+    "RING_R_mm": 52.0,
+    "RING_TUBE_mm": 13.0,
+    "RING_WALL_mm": 1.6,
+    "RING_Z_mm": 74.0,
+    "centreline_radius_m": 32.5,
+    "outer_radius_m": 40.625,
+    "floor_radius_m": 39.625,
+    "centreline_height_m": 46.25
+  },
+  "artificial_gravity": {
+    "model": "火星地面旋转环（非轨道自由空间）",
+    "target_radial_accel_m_s2": 3.72,
+    "rpm_for_target_radial": 3.23,
+    "radial_at_rpm_m_s2": 3.7183104023045197,
+    "mars_g_m_s2": 3.72,
+    "resultant_m_s2": 5.2596798617298,
+    "tilt_from_vertical_deg": 44.98698537569351,
+    "stop_resultant_m_s2": 3.72,
+    "status": "概念计算，不是舒适性、结构或安全认证"
+  },
+  "disclosure": [
+    "旋转环为人工重力研究构想；地面基座始终受火星重力。",
+    "返回火箭动力段为概念外形，不宣称离子推进已完成火星起飞验证。",
+    "离线七档重建对照，不是实时参数化仿真。",
+    "滚轮接触为 CAD 几何接触验证，不含疲劳/摩擦/驱动设计。"
+  ],
+  "environment": {
+    "python": "3.12.14",
+    "cadquery": "2.8.0"
+  },
+  "files": {
+    "exports/v4/station.glb": {
+      "bytes": 66724636,
+      "sha256": "0e8fbcc5cd4b18f5916051f0f7b82a2a5fa897a3f3d68075a781d32494e509e3"
+    }
+  },
+  "glb": {
+    "meshes": 32,
+    "triangles": 1661445,
+    "materials": 32,
+    "animations": 0,
+    "tessellation_tol_model_mm": 0.2
+  }
+}

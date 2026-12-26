@@ -61,7 +61,7 @@ for name in args[0].split(','):
    x=xyz@np.array(right)/width+.5+xshift;y=.5-(xyz@np.array(up))/(width*9/16);bounds.append([x.min(),x.max(),y.min(),y.max()])
   if '--check' in args:continue
   fp=folder/f'f_{i+1:04}.png'
-  if fp.exists() and fp.stat().st_size>10000:continue
+  if not ('--force' in args) and fp.exists() and fp.stat().st_size>10000:continue
   s.render.filepath=str(fp);bpy.ops.render.render(write_still=True)
  if bounds:
   v=np.array(bounds);print('BOUNDS',name,v.min(0)[0],v.max(0)[1],v.min(0)[2],v.max(0)[3],flush=True);(folder/'bounds.json').write_text(json.dumps(bounds))
