@@ -186,6 +186,7 @@ import cadquery as cq
 # =====================================================================
 MATERIALS = {
     "轭环支承":   {"color": (0.62, 0.64, 0.66), "metal": 0.85, "rough": 0.30},
+    "滚轮":       {"color": (0.78, 0.81, 0.86), "metal": 0.35, "rough": 0.28},
     "温室框架":   {"color": (0.70, 0.72, 0.74), "metal": 0.80, "rough": 0.32},
     "温室玻璃":   {"color": (0.62, 0.80, 0.82), "metal": 0.00, "rough": 0.08},
     "水培架":     {"color": (0.55, 0.57, 0.58), "metal": 0.70, "rough": 0.40},
@@ -1291,16 +1292,26 @@ def support_roller_specs():
 
 
 def build_ring_rollers():
-    """仅滚轮球的复合体（与 build_hi_support 同一数据源，用于接触验收）。"""
+    """24 只独立圆柱滚轮（半径 rr、轴宽约 1.25 rr，带两端伸出轮轴）。
+
+    轮轴沿圆周切线方向，轮面为径向-竖直平面；与环管外壁、轭环弦杆的
+    接触半径与 support_roller_specs() 共用同一数据源。材质单独设为亮钢色。
+    """
     cx, cy = POS_DOME
     parts = []
     for k in range(8):
         for (rr, rc, dz, th_off) in support_roller_specs():
             th = 45.0 * k + th_off
-            d = _ring_polar(cx, cy, rc, th)
-            parts.append(cq.Workplane("XY").sphere(rr).translate((*d, RING_Z + dz)).val())
+            width = rr * 1.25
+            body = (cq.Workplane("YZ").circle(rr).extrude(width)
+                    .translate((-width / 2.0, 0, 0)))
+            boss = (cq.Workplane("YZ").circle(rr * 0.34).extrude(width + 3.2)
+                    .translate((-(width + 3.2) / 2.0, 0, 0)))
+            wheel = (body.union(boss)
+                     .rotate((0, 0, 0), (0, 0, 1), th + 90.0)
+                     .translate((*_ring_polar(cx, cy, rc, th), RING_Z + dz)))
+            parts.append(wheel.val())
     return compound_of(parts)
-
 
 def build_hi_support(include_rollers=True):
     """居住环的支承体系：塔 → 静态轭环 → 滚轮 → 转环；中央回转支承。"""
@@ -1352,15 +1363,6 @@ def build_hi_support(include_rollers=True):
                     parts.append(strut(corner(t, a), corner(t2, b), 0.15))
                     parts.append(strut(corner(t, b), corner(t2, a), 0.15))
 
-    # 滚轮：8 组 × 3 排（上下两排错开 7.5° 到相邻弦中点，避免球体互穿）
-    # 每只球同时与环管外壁、轭环弦杆内表面相切，半径由两处接触方程求解。
-    if include_rollers:
-        for k in range(8):
-            for (rr, rc, dz, th_off) in support_roller_specs():
-                th = 45.0 * k + th_off
-                d = _ring_polar(cx, cy, rc, th)
-                parts.append(cq.Workplane("XY").sphere(rr).translate((*d, Z + dz)).val())
-
     # 中央回转支承
     parts.append(cq.Workplane("XY").circle(m(18.0)).extrude(m(1.8)).val())
     parts.append(cq.Workplane("XY").circle(m(14.4)).extrude(m(7.0)).val())
@@ -1368,7 +1370,10 @@ def build_hi_support(include_rollers=True):
                  .circle(m(19.0)).extrude(m(0.9)).val())
 
     c = compound_of(parts)
-    return [("轭环支承", c.translate((0, 0, BASE_H)))]
+    out = [("轭环支承", c.translate((0, 0, BASE_H)))]
+    if include_rollers:
+        out.append(("滚轮", build_ring_rollers().translate((0, 0, BASE_H))))
+    return out
 
 
 # ── 2. 测地线穹顶温室（2V 细分框架 + 玻璃 + 三层水培架）──

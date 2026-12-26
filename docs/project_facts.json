@@ -40,14 +40,14 @@
   },
   "files": {
     "exports/v4/station.glb": {
-      "bytes": 66724636,
-      "sha256": "0e8fbcc5cd4b18f5916051f0f7b82a2a5fa897a3f3d68075a781d32494e509e3"
+      "bytes": 62164884,
+      "sha256": "a3e790c2da405afe571b9424f9176d4407aa58dace9b929c8205e74a5992cf06"
     }
   },
   "glb": {
-    "meshes": 32,
-    "triangles": 1661445,
-    "materials": 32,
+    "meshes": 33,
+    "triangles": 1505589,
+    "materials": 33,
     "animations": 0,
     "tessellation_tol_model_mm": 0.2
   }
