@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 FF = "D:/ffmpeg/bin/ffmpeg.exe"
 EX = "exports"
-F2 = os.path.join(EX, "film2")
+F2 = os.path.join(EX, "film3")
 CARDS = os.path.join(EX, "cards")
 VO = os.path.join(EX, "audio", "vo")
 SUBS = os.path.join(EX, "subtitles", "final.srt")

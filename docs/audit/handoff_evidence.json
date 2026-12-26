@@ -1,0 +1,534 @@
+{
+  "python": "C:\\Users\\dog51\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe",
+  "version": "3.12.14",
+  "packages": {
+    "numpy": "2.3.5"
+  },
+  "files": {
+    "station.glb": {
+      "bytes": 61906636,
+      "sha256": "400f5e52b25fe5c0cd93acc9dbb9fefe8cfae2ed17bc74049074eb2ec9e8a992"
+    },
+    "station.step": {
+      "bytes": 15517885,
+      "sha256": "9a0546b819bed4cb37aefa02863cde3f57b011c7d81a136dd3aee35953814876"
+    },
+    "station.stl": {
+      "bytes": 93065634,
+      "sha256": "5cedf5d2b2b535d38ddcf04b1231a0b786cdf8cc103b5bcea2fc294f6ec65270"
+    },
+    "探秘火星逐梦太空_作品演示视频.mp4": {
+      "bytes": 47596179,
+      "sha256": "79237a26d1e44699f985cf08168ead0667fb639fdc5c84ba0a00c6ea18bedb32"
+    },
+    "final_demo_raw.mp4": {
+      "bytes": 102462697,
+      "sha256": "8c5137b6c92e8d319e4faf6a238bff5ea626ae1a1831545b22b9da7f4b1e62a8"
+    },
+    "3D_Viewer.html": {
+      "bytes": 2286,
+      "sha256": "244f89a6b406ee3849e177b137e3942c17cebaa242e9933437bc027a484a4dea"
+    },
+    "赤星前哨_答辩汇报.pptx": {
+      "bytes": 435458,
+      "sha256": "c46f33c12b248e2ab911f4ad01448066795ce0b0285f77c18f98a3c9934b596a"
+    },
+    "poster.jpg": {
+      "bytes": 339173,
+      "sha256": "7a4b6abb48231fe26363943cb1ba79f891b4d57ecf4001164200e4b3ea0d9eb5"
+    },
+    "morph.gif": {
+      "bytes": 554920,
+      "sha256": "63376c0f0377bfcab9bd17f015010b4c81be2c0e74cdc5e11dd84122db7d72ec"
+    },
+    "解说.srt": {
+      "bytes": 4964,
+      "sha256": "689726e6ec77abc2bb69ea1b76477d8d8c964026574b9c70a0de6290c2137f2d"
+    }
+  },
+  "glb": {
+    "meshes": 32,
+    "triangles": 1567923,
+    "materials": 32,
+    "animations": 0,
+    "detail": [
+      {
+        "name": "压痕路径",
+        "triangles": 72
+      },
+      {
+        "name": "居住穹顶",
+        "triangles": 66020
+      },
+      {
+        "name": "穹顶肋",
+        "triangles": 664476
+      },
+      {
+        "name": "观察舷窗",
+        "triangles": 4000
+      },
+      {
+        "name": "顶部信标",
+        "triangles": 7411
+      },
+      {
+        "name": "科研实验舱",
+        "triangles": 13312
+      },
+      {
+        "name": "加压廊道",
+        "triangles": 9290
+      },
+      {
+        "name": "太阳能板",
+        "triangles": 1920
+      },
+      {
+        "name": "能源边框",
+        "triangles": 2048
+      },
+      {
+        "name": "塔架",
+        "triangles": 165410
+      },
+      {
+        "name": "抛物面反射器",
+        "triangles": 21160
+      },
+      {
+        "name": "天线馈源臂",
+        "triangles": 26318
+      },
+      {
+        "name": "火星车体",
+        "triangles": 5756
+      },
+      {
+        "name": "车轮",
+        "triangles": 73680
+      },
+      {
+        "name": "车顶帆板",
+        "triangles": 24
+      },
+      {
+        "name": "相机镜片",
+        "triangles": 1000
+      },
+      {
+        "name": "机械臂",
+        "triangles": 7474
+      },
+      {
+        "name": "着陆平台",
+        "triangles": 5068
+      },
+      {
+        "name": "散热格栅",
+        "triangles": 3078
+      },
+      {
+        "name": "加速器喷管",
+        "triangles": 4536
+      },
+      {
+        "name": "推进器机身",
+        "triangles": 500
+      },
+      {
+        "name": "返回火箭",
+        "triangles": 11213
+      },
+      {
+        "name": "发动机喷管",
+        "triangles": 4000
+      },
+      {
+        "name": "气象站",
+        "triangles": 33862
+      },
+      {
+        "name": "轭环支承",
+        "triangles": 312348
+      },
+      {
+        "name": "温室框架",
+        "triangles": 22388
+      },
+      {
+        "name": "温室玻璃",
+        "triangles": 4251
+      },
+      {
+        "name": "水培架",
+        "triangles": 8568
+      },
+      {
+        "name": "ISRU 站",
+        "triangles": 24212
+      },
+      {
+        "name": "低温管路",
+        "triangles": 36288
+      },
+      {
+        "name": "比例尺人物",
+        "triangles": 25760
+      },
+      {
+        "name": "车辙",
+        "triangles": 2480
+      }
+    ]
+  },
+  "shots": {
+    "orbit": {
+      "expected": 648,
+      "present": 648,
+      "bytes": 1425510968
+    },
+    "ring": {
+      "expected": 382,
+      "present": 382,
+      "bytes": 909020381
+    },
+    "support": {
+      "expected": 373,
+      "present": 373,
+      "bytes": 845194293
+    },
+    "dome": {
+      "expected": 443,
+      "present": 443,
+      "bytes": 1007938770
+    },
+    "rocket": {
+      "expected": 156,
+      "present": 156,
+      "bytes": 292624263
+    },
+    "site": {
+      "expected": 86,
+      "present": 86,
+      "bytes": 195216814
+    },
+    "rover": {
+      "expected": 104,
+      "present": 104,
+      "bytes": 193560776
+    },
+    "plant": {
+      "expected": 94,
+      "present": 94,
+      "bytes": 177809856
+    },
+    "pipes": {
+      "expected": 89,
+      "present": 89,
+      "bytes": 171927125
+    },
+    "racks": {
+      "expected": 111,
+      "present": 111,
+      "bytes": 238177683
+    },
+    "solar": {
+      "expected": 62,
+      "present": 62,
+      "bytes": 120669466
+    },
+    "weather": {
+      "expected": 86,
+      "present": 86,
+      "bytes": 156961137
+    },
+    "dish": {
+      "expected": 152,
+      "present": 152,
+      "bytes": 297096259
+    },
+    "leaves": {
+      "expected": 152,
+      "present": 152,
+      "bytes": 317421983
+    },
+    "plain": {
+      "expected": 159,
+      "present": 159,
+      "bytes": 353793172
+    },
+    "launch": {
+      "expected": 169,
+      "present": 169,
+      "bytes": 333284953
+    },
+    "braces": {
+      "expected": 214,
+      "present": 214,
+      "bytes": 506433870
+    },
+    "hoops": {
+      "expected": 122,
+      "present": 122,
+      "bytes": 296476547
+    }
+  },
+  "render_frames_total": 3602,
+  "edit_segments": 31,
+  "edit_frames": 6024,
+  "narration_sentences": 56,
+  "source_symbols": {
+    "mat_of": 253,
+    "polar": 261,
+    "strut": 267,
+    "flat_link_lattice": 290,
+    "post": 317,
+    "flat_link": 322,
+    "revolve_z": 344,
+    "ell_arc": 353,
+    "compound_of": 362,
+    "build_terrain": 371,
+    "calculate_artificial_gravity_rpm": 450,
+    "build_dome": 462,
+    "build_lab": 524,
+    "build_tunnel": 546,
+    "build_solar": 559,
+    "build_tower": 578,
+    "create_arm_base": 642,
+    "create_arm_segment": 659,
+    "create_sampling_claw": 678,
+    "calculate_forward_kinematics": 694,
+    "calculate_inverse_kinematics": 721,
+    "assemble_robotic_arm": 748,
+    "build_rover": 787,
+    "build_rocket": 918,
+    "build_weather": 1021,
+    "parabolic_profile": 1107,
+    "feed_horn": 1123,
+    "ParabolicDishGenerator": 1142,
+    "build_paths": 1196,
+    "m": 1243,
+    "_ring_polar": 1248,
+    "build_hi_support": 1254,
+    "_icosahedron": 1322,
+    "build_hi_greenhouse": 1334,
+    "build_hi_isru": 1422,
+    "build_hi_pipes": 1460,
+    "build_hi_people": 1501,
+    "build_hi_tracks": 1518,
+    "build_scene": 1538,
+    "_png_encode": 1557,
+    "_hash_noise": 1581,
+    "_smooth_noise": 1588,
+    "_fbm": 1600,
+    "gen_texture_mars_ground": 1610,
+    "gen_texture_metal_panel": 1626,
+    "gen_texture_solar_panel": 1646,
+    "gen_texture_rocket_hull": 1663,
+    "gen_texture_dish_reflector": 1682,
+    "gen_texture_dirt_path": 1697,
+    "gen_texture_rover_body": 1716,
+    "gen_texture_rover_wheel": 1735,
+    "gen_texture_brushed_metal": 1752,
+    "gen_texture_dome_skin": 1766,
+    "gen_texture_glass": 1786,
+    "gen_texture_gold": 1803,
+    "gen_texture_heat_metal": 1819,
+    "gen_texture_beacon": 1837,
+    "gen_rough": 1852,
+    "gen_texture_arm_metal": 1864,
+    "gen_uv": 1924,
+    "tessellate": 1952,
+    "smooth_normals": 1968,
+    "write_glb": 1991,
+    "export_svg": 2193,
+    "Part": 2225,
+    "Hoop": 2244,
+    "Porthole": 2278,
+    "SolarArray": 2324,
+    "Collar": 2382,
+    "build_entry_doc": 2411,
+    "build_plan_docs": 3038,
+    "export_all": 3247,
+    "main": 3288
+  },
+  "ffprobe": {
+    "streams": [
+      {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "Main",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "mime_codec_string": "avc1.4d4029",
+        "width": 1920,
+        "height": 1080,
+        "coded_width": 1920,
+        "coded_height": 1080,
+        "has_b_frames": 2,
+        "pix_fmt": "yuv420p",
+        "level": 41,
+        "chroma_location": "left",
+        "field_order": "progressive",
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "24/1",
+        "avg_frame_rate": "24/1",
+        "time_base": "1/12288",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 3084288,
+        "duration": "251.000000",
+        "bit_rate": "1388013",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "6024",
+        "extradata_size": 41,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "encoder": "Lavc63.13.100 libx264"
+        }
+      },
+      {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_long_name": "AAC (Advanced Audio Coding)",
+        "profile": "LC",
+        "codec_type": "audio",
+        "codec_tag_string": "mp4a",
+        "codec_tag": "0x6134706d",
+        "mime_codec_string": "mp4a.40.2",
+        "sample_fmt": "fltp",
+        "sample_rate": "48000",
+        "channels": 2,
+        "channel_layout": "stereo",
+        "bits_per_sample": 0,
+        "initial_padding": 1024,
+        "id": "0x2",
+        "r_frame_rate": "0/0",
+        "avg_frame_rate": "0/0",
+        "time_base": "1/48000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 12048000,
+        "duration": "251.000000",
+        "bit_rate": "123777",
+        "nb_frames": "11767",
+        "extradata_size": 5,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "SoundHandler"
+        }
+      }
+    ],
+    "format": {
+      "filename": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3\\探秘火星逐梦太空_作品演示视频.mp4",
+      "nb_streams": 2,
+      "nb_programs": 0,
+      "nb_stream_groups": 0,
+      "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+      "format_long_name": "QuickTime / MOV",
+      "start_time": "0.000000",
+      "duration": "251.000000",
+      "size": "47596179",
+      "bit_rate": "1517009",
+      "probe_score": 100,
+      "tags": {
+        "major_brand": "isom",
+        "minor_version": "512",
+        "compatible_brands": "isomiso2avc1mp41",
+        "encoder": "Lavf63.7.100"
+      }
+    }
+  },
+  "ppt": {
+    "slides": 5,
+    "layout": [
+      {
+        "shapes": 1,
+        "pictures": 1,
+        "text": 0
+      },
+      {
+        "shapes": 1,
+        "pictures": 1,
+        "text": 0
+      },
+      {
+        "shapes": 1,
+        "pictures": 1,
+        "text": 0
+      },
+      {
+        "shapes": 1,
+        "pictures": 1,
+        "text": 0
+      },
+      {
+        "shapes": 1,
+        "pictures": 1,
+        "text": 0
+      }
+    ]
+  },
+  "poster.jpg": {
+    "size": [
+      1920,
+      1080
+    ],
+    "frames": 1
+  },
+  "morph.gif": {
+    "size": [
+      800,
+      450
+    ],
+    "frames": 7
+  }
+}

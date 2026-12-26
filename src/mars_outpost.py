@@ -582,14 +582,27 @@ def build_tower():
     替代原来小口径天线——一座塔, 一套天线, 通信逻辑清晰。
     """
     H, top_r, bot_r = TOWER_H, 8, 26
-    # 桁架顶端收在 H-12: 天线盘装在 H-8, 若桁架做到 H, 三根柱顶会从
-    # 反射面正中捅出来(在盘面上留下三个小凸柱)
+    # 桁架下收 40 mm，为俯仰座留空间；背板与盘体使用同一旋转轴。
+    # 转台覆盖三根支柱的端点。
+    # 球铰中心位于盘顶点沿轴向后退 12 mm 处。
+    # 立柱从法兰接向球铰，避免竖柱端头露在斜面旁。
+    # 盘背加强板只伸入薄壁 0.9 mm。
+    H_TRUSS = H - 40
     struts = [strut((bot_r * math.cos(math.radians(a)), bot_r * math.sin(math.radians(a)), 0),
-                    (top_r * math.cos(math.radians(a)), top_r * math.sin(math.radians(a)), H - 12), 3)
+                    (top_r * math.cos(math.radians(a)), top_r * math.sin(math.radians(a)), H_TRUSS), 3)
               for a in (90, 210, 330)]
     rings = [cq.Solid.makeTorus(bot_r + (top_r - bot_r) * f, 1.2)
-             .translate((0, 0, H * f))
-             for f in (0.15, 0.32, 0.5, 0.68, 0.85)]
+             .translate((0, 0, H_TRUSS * f))
+             for f in (0.15, 0.32, 0.5, 0.68, 1.0)]
+    # 转台通过球铰和随盘倾转的背板连接，不用水平柱端硬顶斜面。
+    pivot = H - 8 - 12 * math.cos(math.radians(EARTH_ELEV))
+    arm_y = -12 * math.sin(math.radians(EARTH_ELEV))
+    mount = (post(15, 9).translate((0, 0, H_TRUSS - 4))
+             .union(strut((0, 0, H_TRUSS + 3), (0, arm_y, pivot), 6))
+             .union(cq.Workplane('XY').sphere(7).translate((0, arm_y, pivot)))
+             .union(post(6, 12).translate((0, 0, -12)).union(
+                 post(11, 3.9).translate((0, 0, -3)))
+                 .rotate((0,0,0),(1,0,0),-EARTH_ELEV).translate((0,0,H-8))))
 
     # ── 大口径抛物面天线(阶段二 ParabolicDishGenerator 集成) ──
     # 微积分点集离散采样: z = r²/(4f), 壁厚 2mm, 外缘法兰圈加固
@@ -609,7 +622,7 @@ def build_tower():
 
     dx, dy = POS_TOWER
     return [
-        ("塔架", compound_of(struts + rings).translate((dx, dy, BASE_H))),
+        ("塔架", compound_of(struts + rings + [mount]).translate((dx, dy, BASE_H))),
         ("抛物面反射器", dish_group.translate((dx, dy, BASE_H))),
         ("天线馈源臂", feed_group.translate((dx, dy, BASE_H))),
     ]
@@ -635,8 +648,9 @@ def create_arm_base():
     clevis = (cq.Workplane("XY").workplane(offset=5 * s)
               .rect(14 * s, 12 * s).extrude(11 * s)
               .faces(">Z").workplane().rect(8 * s, 14 * s)
-              .cutBlind(-8 * s)                                       # U 型槽
+              .cutBlind(-10 * s)                                      # U 型槽
               .faces(">X").workplane(centerOption="CenterOfMass")
+              .center(0, 1.5 * s)
               .hole(4 * s)                                            # 俯仰销孔
               .edges(">Z and |Y").fillet(0.5 * s))
     return flange.union(clevis)
@@ -670,7 +684,7 @@ def create_sampling_claw():
     hub = cq.Workplane("XY").circle(4.0).extrude(2.4).translate((0, 0, -1.2))
     hub = hub.union(cq.Workplane("YZ").circle(2.4).extrude(2.2).translate((-1.1, 0, 0)))
     for k in range(3):
-        f = (cq.Workplane("XY").box(1.9, 1.6, 7.2).translate((2.5, 0, -5.0))
+        f = (cq.Workplane("XY").box(1.9, 1.6, 7.7).translate((2.5, 0, -4.75))
              .union(cq.Workplane("XY").box(2.8, 1.3, 1.3).translate((2.7, 0, -8.4)))
              .rotate((0, 0, 0), (0, 0, 1), k * 120))
         hub = hub.union(f)
@@ -759,7 +773,14 @@ def assemble_robotic_arm(target_r, target_z, l1=45.0, l2=35.0, pivot_z=0.0):
             .rotate((0, 0, 0), (1, 0, 0), t12_deg)
             .translate((0, wrist_y, wrist_z)))
 
-    arm = base.union(upper).union(forearm).union(claw)
+    # 关节销：肩 / 肘 / 腕三个转动副各加一根沿 X 的贯穿销轴（带圆头凸出耳座两侧）
+    # ——旧版只有销孔没有销，三个关节看起来像零件孤零零对在一起。
+    def joint_pin(y, z, r, half):
+        return cq.Workplane("YZ").circle(r).extrude(half, both=True).translate((0, y, z))
+    pins = [joint_pin(0, pivot_z, 1.3, 4.8),
+            joint_pin(elbow_y, elbow_z, 1.7, 4.3),
+            joint_pin(wrist_y, wrist_z, 1.4, 3.6)]
+    arm = base.union(upper).union(forearm).union(claw).union(compound_of(pins))
     return arm.rotate((0, 0, 0), (0, 0, 1), -90), (t1_deg, t2_deg, reachable)
 
 
@@ -875,13 +896,13 @@ def build_rover():
         cache = cache.union(post(1.0, 6).translate((-24, -8 + i * 4, 21)))
 
     # ── 7. 车载采样机械臂(零件与装配流程同资料 机械臂2.py) ──
-    # 基座法兰坐在前甲板 (20, 8); 目标点取车前地面 (R=15, 比枢轴低 37.4)
-    # 目标点选在车头前下方 (r=38, dz=-10)：IK 给出 t1≈+8.4°、t2≈-53.5°，
-    # 大臂微微上扬、小臂向前下方伸出、夹爪朝前下——肘朝上的标准采样姿态。
-    # （旧目标 (15,-27) 解出 t1≈-22°、t2≈-92°，肘朝下、小臂折回，看着像倒挂。）
+    # 肩轴位于法兰底面以上 12s；只给臂节抬升，不能把法兰也抬离甲板。
+    shoulder = 12 * ARM_S
     arm, (_t1, _t2, _ok) = assemble_robotic_arm(
-        38.0, -10.0, 45.0, 35.0, pivot_z=0.0)
-    arm = arm.translate((21.0, 0.0, 19.6 + 16.0 * ARM_S))      # 基座居中坐在前甲板
+        33.0, shoulder - 24.5, 45.0, 35.0, pivot_z=shoulder)
+    # 基座居中坐在前甲板：x=18 → 法兰(半径 12×0.55=6.6)占 11.4..24.6，完全落在
+    # 顶甲板(x −25..25)之内（旧版 x=21 时法兰外沿探出甲板 2.6 mm，看着悬空）。
+    arm = arm.translate((18.0, 0.0, 19.6))
 
     dx, dy = POS_ROVER
     pos = (dx, dy, BASE_H + R_W)
@@ -1404,19 +1425,21 @@ def build_hi_isru():
     parts = []
 
     # 底座
-    parts.append(cq.Workplane("XY").box(m(26), m(14), m(1.2)).translate((cx, cy, z)).val())
+    parts.append(cq.Workplane("XY").box(m(35), m(16), m(1.2)).translate((cx + m(4), cy, z)).val())
     # 双卧式储罐
     for dy in (-m(4.5), m(4.5)):
         tank = (cq.Workplane("XZ")
-                .moveTo(0, 0).hLine(m(14)).radiusArc((m(16), m(3)), m(3))
-                .hLine(m(6)).radiusArc((m(24), 0), m(3)).close()
+                .moveTo(0, 0).radiusArc((m(3), m(3)), m(3))
+                .hLine(m(18)).radiusArc((m(24), 0), m(3)).close()
                 .revolve(360, (0, 0, 0), (1, 0, 0))
                 .translate((cx - m(9), cy + dy, z + m(4.2))))
         parts.append(tank.val())
+        for x in (-4, 10):
+            parts.append(cq.Workplane('XY').box(m(1.2),m(3),m(2)).translate((cx+m(x),cy+dy,z+m(1.5))).val())
     # 散热板 8 片
     for i in range(8):
         parts.append(cq.Workplane("XY").box(m(0.35), m(5.4), m(9))
-                     .translate((cx + m(13) + i * m(1.1), cy, z + m(5))).val())
+                     .translate((cx + m(16) + i * m(0.7), cy, z + m(5))).val())
     # 放空塔 2 座
     for dy in (-m(7), m(7)):
         parts.append(strut((cx + m(9), cy + dy, z), (cx + m(9), cy + dy, z + m(16)), 0.55))
@@ -1426,7 +1449,10 @@ def build_hi_isru():
     parts.append(strut((cx - m(8), cy, z + m(14)), (cx + m(10), cy, z + m(14)), 0.35))
     for i in range(5):
         px = cx - m(8) + i * m(4.5)
-        parts.append(strut((px, cy, z + m(14)), (px, cy, z + m(8)), 0.12))
+        parts.append(strut((px, cy, z + m(14)), (px, cy, z + m(0.5)), 0.38))
+        parts.append(post(m(.6),m(.6)).translate((px,cy,z+m(.5))))
+    for side in (-1, 1):
+        parts.append(strut((cx+m(9),cy,z+m(14)),(cx+m(9),cy+side*m(7),z+m(14)),.45))
     return [("ISRU 站", compound_of(parts))]
 
 
@@ -1653,17 +1679,17 @@ def gen_texture_rocket_hull(size=96):
     return _png_encode(px, size, size)
 
 
-def gen_texture_dish_reflector(size=96):
-    """抛物面反射器纹理: 银白基底 + 同心圆纹路。"""
+def gen_texture_dish_reflector(size=256):
+    """抛物面反射器纹理: 银白金属底 + 细密同心圆环纹（256 px，低噪）。"""
     px = []
     cx = cy = size / 2
     for y in range(size):
         for x in range(size):
             r_dist = math.hypot(x - cx, y - cy)
-            ring = math.sin(r_dist * 0.6) * 15
-            n = _hash_noise(x // 2, y // 2, 13) * 10
-            v = int(235 + ring + n - 5)
-            v = max(180, min(252, v))
+            ring = math.sin(r_dist * 1.35) * 4.0
+            n = _hash_noise(x // 4, y // 4, 13) * 1.6
+            v = int(241 + ring + n)
+            v = max(232, min(252, v))
             px.append((v, v, min(255, v + 3), 255))
     return _png_encode(px, size, size)
 
