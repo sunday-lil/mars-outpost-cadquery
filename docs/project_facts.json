@@ -39,16 +39,28 @@
     "cadquery": "2.8.0"
   },
   "files": {
-    "exports/v4/station.glb": {
-      "bytes": 62164884,
-      "sha256": "a3e790c2da405afe571b9424f9176d4407aa58dace9b929c8205e74a5992cf06"
+    "exports/v5/station.glb": {
+      "bytes": 63589776
     }
   },
   "glb": {
-    "meshes": 33,
-    "triangles": 1505589,
-    "materials": 33,
+    "meshes": 35,
+    "triangles": 1530117,
+    "materials": 35,
     "animations": 0,
     "tessellation_tol_model_mm": 0.2
+  },
+  "ring_support": {
+    "wheels": 24,
+    "groups": 8,
+    "wheels_per_group": 3,
+    "wheel_diameter_m": 1.0,
+    "axle": "radial",
+    "components": [
+      "滚轮",
+      "环形跑道",
+      "滚轮支座"
+    ],
+    "status": "静态承重概念；接触检查通过，驱动/导向/疲劳未验证"
   }
 }

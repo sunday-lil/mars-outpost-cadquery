@@ -1,7 +1,7 @@
 from pathlib import Path
 from PIL import Image,ImageFont,ImageDraw,ImageOps
-import numpy as np,os,sys,subprocess as sp,math,wave,json,functools
-os.chdir(Path(__file__).resolve().parents[1]);p=Path('exports/v3');takes=json.loads((p/'vo/takes.json').read_text('utf8'));fps=24;rate=48000
+import numpy as np,os,sys,subprocess as sp,math,wave,json,functools,ast
+os.chdir(Path(__file__).resolve().parents[1]);p=Path(os.environ.get('OUTPOST_EDIT_DIR','exports/v3'));p.mkdir(parents=True,exist_ok=True);fallback=Path('exports/v3');takes=json.loads((fallback/'vo/takes.json').read_text('utf8'));fps=24;rate=48000
 src=Path('src/mars_outpost.py').read_text('utf8').splitlines();ff=['ffmpeg','-v','error','-y'];raw=p/'final_demo_raw.mp4';output=p/'探秘火星逐梦太空_作品演示视频.mp4'
 def clock(t):
  ms=round(t*1000);return f'00:{ms//60000:02}:{ms//1000%60:02},{ms%1000:03}'
@@ -33,7 +33,9 @@ def txt(d,x,y,s,size=40,color=white,style=0,anchor='lm',limit=1740):
  while font(size,style).getlength(s)>limit:size-=1
  assert size>=19,(size,s);d.text((x,y),s,font=font(size,style),fill=color,anchor=anchor)
 def frame(key,i):
- with Image.open(p/key/f'f_{i+1:04}.png') as im:return im.convert('RGB')
+ base=p if (p/key).exists() else fallback
+ if key in ('orbit','ring','support','braces','hoops','site','plain') and p!=fallback:assert base==p,('new scene frame missing',key)
+ with Image.open(base/key/f'f_{i+1:04}.png') as im:return im.convert('RGB')
 def plate(key,title,i):
  im=Image.new('RGB',(1920,1080),dark);d=ImageDraw.Draw(im)
  def text(*x,**kw):txt(d,*x,**kw)
@@ -53,7 +55,13 @@ def plate(key,title,i):
   return im
  text(106,99,'MARS    /    CAD LAB                                  '+key.upper(),30,gold,2);text(102,210,title,68,white,1)
  if key in ('code1','code2'):
-  first=key=='code1';nums=[2239,2240,2241,2272,2274,2275,507,508] if first else [267,274,275,276,277,278,279,280];pic='hoops' if first else 'braces';d.rounded_rectangle((98,315,1205,867),18,fill=panel)
+  first=key=='code1';tree=ast.parse('\n'.join(src));fn={x.name:x for x in ast.walk(tree) if isinstance(x,ast.FunctionDef)}
+  def code_lines(name):
+   node=fn[name];return [node.lineno]+[i+1 for i in range(node.lineno,node.end_lineno) if src[i].strip() and not src[i].lstrip().startswith(('"""','#'))]
+  nums=(code_lines('_angles')+code_lines('evenly'))[:8] if first else [fn['strut'].lineno]+[x.lineno for x in fn['strut'].body if not isinstance(x,ast.Expr)]+[fn['strut'].end_lineno-3,fn['strut'].end_lineno-2,fn['strut'].end_lineno-1]
+  if first:
+   hoop=next(x for x in tree.body if isinstance(x,ast.ClassDef) and x.name=='Hoop');even=next(x for x in hoop.body if isinstance(x,ast.FunctionDef) and x.name=='evenly');nums=code_lines('_angles')+[even.lineno,even.end_lineno-1,even.end_lineno]
+  nums=nums[:8];pic='hoops' if first else 'braces';d.rounded_rectangle((98,315,1205,867),18,fill=panel)
   for j,no in enumerate(nums):
    y=366+62*j;line=src[no-1].rstrip();text(120,y,str(no),24,muted,2);text(208,y,line[4:] if first and no!=507 else line,32,aqua if j==2 or j==5 else white,0 if any(ord(c)>255 for c in line) else 2,limit=965)
   im.paste(frame(pic,i).resize((596,336)),(1232,372));text(1232,775,'360° ÷ 12  =  30°' if first else '端点坐标  →  长度与方向',40,gold,1);text(1232,843,'src/mars_outpost.py',27,muted,2)
@@ -73,7 +81,7 @@ def plate(key,title,i):
 def make():
  lines=score();proc=sp.Popen(ff+['-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','24','-i','-','-i',str(p/'mix.wav'),'-c:v','libx264','-preset','veryfast','-crf','15','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ac','2','-movflags','+faststart',str(raw)],stdin=sp.PIPE);nframe=0
  for index,(key,n,title,cues) in enumerate(takes):
-  photo=(p/key/'f_0001.png').exists();last=None;print('cut',key,nframe,n,flush=True)
+  photo=(p/key/'f_0001.png').exists() or (fallback/key/'f_0001.png').exists();last=None;print('cut',key,nframe,n,flush=True)
   for i in range(n):
    t=nframe/24;sub=next((s for a,b,s in lines if a<=t<b),'');marker=(i if photo or key in ('code1','code2') else i*7//444 if key=='morph' else i>=110 if key=='summary' else 0,sub)
    if marker!=last:

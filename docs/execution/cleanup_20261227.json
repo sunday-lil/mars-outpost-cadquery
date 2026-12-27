@@ -1,0 +1,528 @@
+{
+  "created": "2026-12-27T10:12:30.599015",
+  "targets": [
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\audio",
+      "bytes": 93761762
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\bogies_v5.log",
+      "bytes": 356
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\cards",
+      "bytes": 13555454
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\clips",
+      "bytes": 25442018
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\demo_video.mp4",
+      "bytes": 18496534
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\film3",
+      "bytes": 4282385622
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\final_overview.png",
+      "bytes": 2786466
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost.glb",
+      "bytes": 65762520
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost.step",
+      "bytes": 15388775
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost.stl",
+      "bytes": 81891134
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost_orbit.mp4",
+      "bytes": 13594634
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost_v3.glb",
+      "bytes": 92102076
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\morph",
+      "bytes": 1092337986
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\orbit_own_frames",
+      "bytes": 2660561
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\orbit_own_sheet.png",
+      "bytes": 1876342
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\parabolic_dish_reflector.stl",
+      "bytes": 1391384
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\preview_sheet_v4.png",
+      "bytes": 2567269
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\qa",
+      "bytes": 10616436
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\shot_gh_inside.png",
+      "bytes": 1814142
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\shot_gh_outside.png",
+      "bytes": 1642705
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\shot_isru.png",
+      "bytes": 1315295
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\subtitles",
+      "bytes": 4397
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3",
+      "bytes": 9272490302
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_dusk.png",
+      "bytes": 3278686
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_dusk_ring.png",
+      "bytes": 3325309
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_hero.png",
+      "bytes": 3349986
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_ring.png",
+      "bytes": 3005464
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_site.png",
+      "bytes": 3495122
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4",
+      "bytes": 328184729
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_comms.png",
+      "bytes": 3342702
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_dome.png",
+      "bytes": 4003622
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_dome_in.png",
+      "bytes": 3628100
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_ground.png",
+      "bytes": 3032064
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_isru.png",
+      "bytes": 2907007
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_overview.png",
+      "bytes": 3310257
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view3_front.png",
+      "bytes": 804732
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view3_right.png",
+      "bytes": 769436
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view3_top.png",
+      "bytes": 692631
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view_front.svg",
+      "bytes": 725702
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view_iso.svg",
+      "bytes": 2468819
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view_top.svg",
+      "bytes": 1871231
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\_cap_check.png",
+      "bytes": 1601764
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\_docimg",
+      "bytes": 1412353
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\探秘火星逐梦太空_作品演示视频.mp4",
+      "bytes": 48492122
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\赤星前哨_火星科研站.blend",
+      "bytes": 49246254
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\braces",
+      "bytes": 508714722
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\cut.log",
+      "bytes": 623
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\final_demo_raw.mp4",
+      "bytes": 102887335
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\hoops",
+      "bytes": 298557808
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\mix.wav",
+      "bytes": 24096044
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\orbit",
+      "bytes": 1426143112
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\pass-0.log",
+      "bytes": 699056
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\pass-0.log.mbtree",
+      "bytes": 63668221
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\plain",
+      "bytes": 353969751
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\preview.log",
+      "bytes": 3232
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\renderA.log",
+      "bytes": 105331
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\renderB.log",
+      "bytes": 99043
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\ring",
+      "bytes": 913028544
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\site",
+      "bytes": 195401591
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\support",
+      "bytes": 847791240
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\variants",
+      "bytes": 988043912
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\variants_build.log",
+      "bytes": 106
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\variants_render.log",
+      "bytes": 4932
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\blender\\habitat_final.blend",
+      "bytes": 59538277
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\blender\\habitat_final.blend1",
+      "bytes": 59445019
+    }
+  ],
+  "deleted": [
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\audio",
+      "bytes": 93761762
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\bogies_v5.log",
+      "bytes": 356
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\cards",
+      "bytes": 13555454
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\clips",
+      "bytes": 25442018
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\demo_video.mp4",
+      "bytes": 18496534
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\film3",
+      "bytes": 4282385622
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\final_overview.png",
+      "bytes": 2786466
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost.glb",
+      "bytes": 65762520
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost.step",
+      "bytes": 15388775
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost.stl",
+      "bytes": 81891134
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost_orbit.mp4",
+      "bytes": 13594634
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\mars_outpost_v3.glb",
+      "bytes": 92102076
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\morph",
+      "bytes": 1092337986
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\orbit_own_frames",
+      "bytes": 2660561
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\orbit_own_sheet.png",
+      "bytes": 1876342
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\parabolic_dish_reflector.stl",
+      "bytes": 1391384
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\preview_sheet_v4.png",
+      "bytes": 2567269
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\qa",
+      "bytes": 10616436
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\shot_gh_inside.png",
+      "bytes": 1814142
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\shot_gh_outside.png",
+      "bytes": 1642705
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\shot_isru.png",
+      "bytes": 1315295
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\subtitles",
+      "bytes": 4397
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3",
+      "bytes": 9272490302
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_dusk.png",
+      "bytes": 3278686
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_dusk_ring.png",
+      "bytes": 3325309
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_hero.png",
+      "bytes": 3349986
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_ring.png",
+      "bytes": 3005464
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v3_site.png",
+      "bytes": 3495122
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4",
+      "bytes": 328184729
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_comms.png",
+      "bytes": 3342702
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_dome.png",
+      "bytes": 4003622
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_dome_in.png",
+      "bytes": 3628100
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_ground.png",
+      "bytes": 3032064
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_isru.png",
+      "bytes": 2907007
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v4_overview.png",
+      "bytes": 3310257
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view3_front.png",
+      "bytes": 804732
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view3_right.png",
+      "bytes": 769436
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view3_top.png",
+      "bytes": 692631
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view_front.svg",
+      "bytes": 725702
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view_iso.svg",
+      "bytes": 2468819
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\view_top.svg",
+      "bytes": 1871231
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\_cap_check.png",
+      "bytes": 1601764
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\_docimg",
+      "bytes": 1412353
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\探秘火星逐梦太空_作品演示视频.mp4",
+      "bytes": 48492122
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\赤星前哨_火星科研站.blend",
+      "bytes": 49246254
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\braces",
+      "bytes": 508714722
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\cut.log",
+      "bytes": 623
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\final_demo_raw.mp4",
+      "bytes": 102887335
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\hoops",
+      "bytes": 298557808
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\mix.wav",
+      "bytes": 24096044
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\orbit",
+      "bytes": 1426143112
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\pass-0.log",
+      "bytes": 699056
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\pass-0.log.mbtree",
+      "bytes": 63668221
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\plain",
+      "bytes": 353969751
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\preview.log",
+      "bytes": 3232
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\renderA.log",
+      "bytes": 105331
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\renderB.log",
+      "bytes": 99043
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\ring",
+      "bytes": 913028544
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\site",
+      "bytes": 195401591
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\support",
+      "bytes": 847791240
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\variants",
+      "bytes": 988043912
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\variants_build.log",
+      "bytes": 106
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\exports\\v5\\variants_render.log",
+      "bytes": 4932
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\blender\\habitat_final.blend",
+      "bytes": 59538277
+    },
+    {
+      "path": "C:\\Users\\dog51\\Desktop\\CD-CDITOR\\blender\\habitat_final.blend1",
+      "bytes": 59445019
+    }
+  ],
+  "errors": []
+}

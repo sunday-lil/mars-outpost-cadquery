@@ -3,7 +3,7 @@ import sys, math, os, bpy, json
 from pathlib import Path
 from mathutils import Vector as V
 import numpy as np
-root=Path(__file__).resolve().parents[1]; out=root/'exports/v3';sys.path.insert(0,str(root/'blender'))
+root=Path(__file__).resolve().parents[1]; out=Path(os.environ.get('OUTPOST_RENDER_DIR',str(root/'exports/v3')));out=(root/out).resolve() if not out.is_absolute() else out.resolve();sys.path.insert(0,str(root/'blender'))
 import overlay
 args=sys.argv[sys.argv.index('--')+1:];overlay.SRC_GLB=str(out/'station.glb'); overlay.import_model();overlay.build_terrain();overlay.build_crops()
 s=bpy.context.scene;s.render.engine='BLENDER_EEVEE';s.eevee.taa_render_samples=16;s.eevee.shadow_pool_size='1024';s.eevee.shadow_resolution_scale=.5
@@ -21,7 +21,7 @@ for o in meshes.values():
    if bs.type=='BSDF_PRINCIPLED':
     bs.inputs['Roughness'].default_value=max(.39,bs.inputs['Roughness'].default_value)
     if o.name=='温室玻璃':bs.inputs['Alpha'].default_value=.12;mat.surface_render_method='BLENDED';o.visible_shadow=False
-ring='居住穹顶 穹顶肋 轭环支承 观察舷窗 顶部信标';rocket='返回火箭 推进器机身 加速器喷管 散热格栅 发动机喷管 着陆平台';green='温室框架 温室玻璃 水培架 叶菜';rover='火星车体 车轮 机械臂 车顶帆板 相机镜片';dish='塔架 抛物面反射器 天线馈源臂';solar='能源边框 太阳能板'
+ring='居住穹顶 穹顶肋 轭环支承 观察舷窗 顶部信标 滚轮 环形跑道 滚轮支座';rocket='返回火箭 推进器机身 加速器喷管 散热格栅 发动机喷管 着陆平台';green='温室框架 温室玻璃 水培架 叶菜';rover='火星车体 车轮 机械臂 车顶帆板 相机镜片';dish='塔架 抛物面反射器 天线馈源臂';solar='能源边框 太阳能板'
 # name: subjects | frame count | bearing and elevation | scale | centre | horizontal offset
 shots={
  'orbit':('*',648,218,578,48,48,910,(14,12,76),0),
@@ -60,6 +60,7 @@ for name in args[0].split(','):
   if primary:
    x=xyz@np.array(right)/width+.5+xshift;y=.5-(xyz@np.array(up))/(width*9/16);bounds.append([x.min(),x.max(),y.min(),y.max()])
   if '--check' in args:continue
+  if '--preview' in args and i not in (0,n//2,n-1):continue
   fp=folder/f'f_{i+1:04}.png'
   if not ('--force' in args) and fp.exists() and fp.stat().st_size>10000:continue
   s.render.filepath=str(fp);bpy.ops.render.render(write_still=True)

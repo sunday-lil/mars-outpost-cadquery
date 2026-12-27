@@ -2,58 +2,48 @@
 
 > 探秘火星逐梦太空 · 三维设计项目 · 初中组　｜　七年级 张莫轩　指导教师 董红涛
 
-**V4 修正版**：统一参数口径与科学说明；修复滚轮与环壳脱开；新增可编辑答辩 PPT、离线 3D 查看器与完整验证证据。
+**V5 小轮支承版**：把巨型球/滚筒改为底置小直径轮组——径向轮轴、独立轴承座、固定悬臂与斜撑、连续环形跑道。
 
-![七档参数对照](exports/v4/morph.gif)
+## 当前交付（Release）
 
-## 核心事实（与源码、文档、PPT 同源）
+完整成品约 **222 MB**（未压缩），包含演示视频、GLB/STEP/STL、离线 3D 查看器、修正说明与汇报 PPT。
+下载：[最新 Release](https://github.com/sunday-lil/mars-outpost-cadquery/releases/latest)
 
-| 项目 | 数值 / 说明 |
-|---|---|
-| 建模单位 | CAD 为模型 mm，展示比例 1 模型 mm = 0.625 m |
-| 居住环 | 中心线半径 32.5 m，环管外径 16.25 m，环心高 46.25 m，外径 81.25 m |
-| 径向人工重力目标 | 3.72 m/s² 对应约 3.23 rpm（仅径向向心加速度目标） |
-| 火星地面合成 | 3.23 rpm 时竖直火星重力 3.72 m/s² 与径向惯性效应合成约 5.26 m/s²、偏离竖直约 45° |
-| 停转后 | 径向效应消失，但火星重力仍为 3.72 m/s²；不再宣称“停转就无重力” |
-| 滚轮接触 | 8 组 × 3 排 = 24 只，按环管与轭环弦杆相切方程求解；CAD 实测接触间隙 < 1e-4 模型 mm |
-| 网格 | 33 网格 / 约 150.6 万三角面 / 33 材质，GLB 无动画轨；旋转环为概念机构 |
+- 演示视频：`探秘火星逐梦太空_作品演示视频.mp4` — **47,585,115 字节 / 4 分 11 秒 / 1080p24 / 6024 帧**
+- 三维模型：`station.glb`（35 网格 / 1,530,117 三角面 / 35 材质，无动画轨）、`station.step`、`station.stl`
+- 离线查看器：`3D_Viewer.html` + `vendor/model-viewer.min.js` + `start_viewer.py`
+- 说明：`支承轮组修正说明.docx`、`设计变更说明.md`、`V5支承轮组修正汇报.pptx`
+- 其余：`morph.gif`、`解说.srt`、`storyboard.md`、`bearing_checks.json`、`manifest.json`
 
-> 本作品是**初中组概念设计与课堂演示**，不是载人航天器认证设计；滚轮仅做几何接触验证，摩擦、驱动、疲劳、热控与辐射防护仍需工程研究。
+## 支承修改要点
 
-## 交付物（`exports/v4/`）
+- 24 只承重轮，8 组 × 3 轮；展示直径约 1 米，轮轴沿径向、垂直于圆周运动方向。
+- 环壳通过连接颈接水平环形跑道；轮面与跑道相切，轮轴进入带孔轴承座，轴承座以悬臂、斜撑回到固定轭环。
+- `tools/check_bogies.py` 逐轮检查 24 组：轴向、轮轨接触、轮与轴承座连接、非法体积相交与同组轮间隔。
+- 这是静态承重概念，不是工程认证；驱动、侧向限位/防抬升、制造配合、疲劳与热变形未完成设计验证。
 
-- `station.glb`：查看模型（约 62 MB）
-- `station.step`：可编辑 CAD 交换模型（约 15.5 MB）
-- `station.stl`：高精度整体网格（约 93 MB）
-- `3D_Viewer.html` + `vendor/model-viewer.min.js` + `start_viewer.py`：**离线 3D 查看器**
-- `赤星前哨_答辩汇报.pptx`：9 页可编辑答辩 PPT（含讲稿备注）
-- `作品创作说明_探秘火星逐梦太空_修订版.docx`：事实修订后的 Word 说明
-- `探秘火星逐梦太空_作品演示视频.mp4`：4 分 11 秒 / 1080p24 / 47,588,355 字节
-- `poster.jpg`、`morph.gif`：海报与七档参数形变动图
+## 离线查看模型
 
-### 打开 3D 模型
-
-不要直接双击 HTML（浏览器会以 `file://` 拦截 GLB）。在 `exports/v4/` 目录运行：
+解压后进入交付目录运行：
 
 ```bash
 python start_viewer.py
 ```
 
-浏览器打开终端显示的 `http://127.0.0.1:8765/3D_Viewer.html`；拖拽旋转、滚轮缩放，关闭终端即停止。
+浏览器打开终端显示的 `http://127.0.0.1:8765/3D_Viewer.html`。不要直接双击 HTML（`file://` 会被浏览器跨域策略拦截）。
 
-### 复现模型
+## 复现源码
+
+唯一参数区在 `src/mars_outpost.py` 顶部；默认 `RING_R=52 mm`，展示比例 `0.625 m/mm`，即中心线半径 32.5 m。
 
 ```bash
-.venv/Scripts/python.exe src/mars_outpost.py --no-docs --out exports/v4/recheck
+.venv/Scripts/python.exe src/mars_outpost.py --no-docs --out exports/v5/recheck
+.venv/Scripts/python.exe tools/check_bogies.py --export
+.venv/Scripts/python.exe -m unittest tests/test_ring_physics.py
 ```
 
-唯一的参数区在 `src/mars_outpost.py` 顶部；`tools/verify_mounts.py` 检查机械臂、天线座、制氧站管路及 24 只滚轮接触；`docs/project_facts.json` 是文档/PPT/视频共用的数据基线。
+- 地面旋转环：径向 3.72 m/s² 对应约 3.23 rpm；叠加竖直火星重力后合成约 5.26 m/s²、偏离竖直约 45°；停转仍有火星重力。
+- 渲染需 Blender 5.3、地形/叶菜叠加层及可用显存；旧版生成产物与临时帧已按用户要求清理，由 Release 提供成品。
+- 文档索引：[滚轮修复V5说明](docs/execution/滚轮修复V5.md)、[项目理解与后续执行手册](docs/项目理解与后续执行手册.md)、[执行状态与验收记录](docs/execution/状态.md)。
 
-## AI 接手入口
-
-- [AI 自主接手执行令](AI_START_HERE.md)
-- [项目理解与后续执行手册](docs/项目理解与后续执行手册.md)
-- [本轮核查证据](docs/audit/handoff_evidence.json)
-- [执行状态与验收记录](docs/execution/状态.md)
-
-详细制作与验收说明见 `docs/execution/验收记录.md`。
+本作品为初中组概念设计与课堂演示，不是载人航天器认证设计。

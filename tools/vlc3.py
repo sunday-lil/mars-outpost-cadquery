@@ -1,7 +1,7 @@
 import ctypes as C,os,time,sys
 from pathlib import Path
 folder=Path('D:/VLC');handle=os.add_dll_directory(str(folder));os.environ['VLC_PLUGIN_PATH']=str(folder/'plugins');lib=C.CDLL(str(folder/'libvlc.dll'));P=C.c_void_p;I=C.c_int;S=C.c_char_p
-file=next(Path('exports/v3').glob('探秘*.mp4')).resolve()
+file=next(Path(os.environ.get('OUTPOST_EDIT_DIR','exports/v3')).glob('探秘*.mp4')).resolve()
 def fn(name,r,*args):
  f=getattr(lib,'libvlc_'+name);f.restype=r;f.argtypes=args;return f
 opts=[b'--ignore-config',b'--no-video-title-show',b'--aout=dummy',b'--avcodec-hw=none',b'--no-drop-late-frames',b'--no-skip-frames',b'--no-spu',b'--quiet'];print('VLC',fn('get_version',S)(),flush=True)

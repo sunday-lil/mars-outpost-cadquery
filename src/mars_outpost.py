@@ -187,6 +187,8 @@ import cadquery as cq
 MATERIALS = {
     "轭环支承":   {"color": (0.62, 0.64, 0.66), "metal": 0.85, "rough": 0.30},
     "滚轮":       {"color": (0.78, 0.81, 0.86), "metal": 0.35, "rough": 0.28},
+    "环形跑道": {"color": (0.67,0.72,0.77), "metal": 0.45, "rough": 0.42},
+    "滚轮支座": {"color": (0.72,0.75,0.78), "metal": 0.35, "rough": 0.48},
     "温室框架":   {"color": (0.70, 0.72, 0.74), "metal": 0.80, "rough": 0.32},
     "温室玻璃":   {"color": (0.62, 0.80, 0.82), "metal": 0.00, "rough": 0.08},
     "水培架":     {"color": (0.55, 0.57, 0.58), "metal": 0.70, "rough": 0.40},
@@ -1257,61 +1259,71 @@ def _ring_polar(cx, cy, r, deg):
 
 
 # ── 1. 静态支承轭环 + 4 座格构塔 + 滚轮 + 回转支承 ──
-def support_roller_specs():
-    """返回 3 排滚轮 (半径 rr, 径向位置 rc, 高度 dz, 方位角偏移 th_off)。
+# Load-bearing demonstration: radial axles, horizontal annular running surface.
+# These are concept bearing interfaces, not a qualified pressure-vessel mechanism.
+ROLLER_RADIUS = 0.8
+ROLLER_WIDTH = 0.65
+ROLLER_AXLE_RADIUS = 0.18
 
-    环管截面为圆：半径 RING_TUBE，中心线半径 RING_R，高度 RING_Z。
-    轭环由 48 段直弦组成，弦中点半径 = R_SUP*cos(3.75°)；弦杆半径中排 0.34，
-    上下排 0.30 且高度 Z±m(5.5)。球心在弦中点方位、与环管和轭环弦杆相切。
-    """
-    R_OUT = RING_R + RING_TUBE
-    R_SUP = R_OUT + m(6.0)
-    chord_mid_r = R_SUP * math.cos(math.radians(360.0 / (2 * 48)))
-    specs = []
-    for dz, yoke_dz, yoke_tube, th_off in ((m(5.0), m(5.5), 0.30, 18.75), (0.0, 0.0, 0.34, 11.25), (-m(5.0), -m(5.5), 0.30, 18.75)):
-        lo, hi = 0.02, 20.0
-        for _ in range(80):
-            rr = (lo + hi) / 2.0
-            reach = RING_TUBE + rr
-            if reach <= abs(dz):
-                lo = rr; continue
-            rc = RING_R + math.sqrt(reach * reach - dz * dz)
-            # 到弦杆中心线的距离（径向差 + 高度差）应等于 rr + 弦杆半径
-            dr = chord_mid_r - rc
-            if dr <= 0:
-                hi = rr; continue
-            dist = math.hypot(dr, yoke_dz - dz)
-            if dist > rr + yoke_tube:
-                lo = rr
-            else:
-                hi = rr
-        rr = (lo + hi) / 2.0
-        rc = RING_R + math.sqrt((RING_TUBE + rr) ** 2 - dz * dz)
-        specs.append((rr, rc, dz, th_off))
-    return specs
+
+def support_roller_specs():
+    """24 load wheels: eight stations with three tangentially spaced wheels."""
+    rail_bottom = RING_Z - RING_TUBE - 1.4
+    pitch_deg = math.degrees(2.5 / RING_R)
+    return [(ROLLER_RADIUS, RING_R, rail_bottom - ROLLER_RADIUS - RING_Z,
+             11.25 + pitch_deg * j) for j in (-1, 0, 1)]
+
+
+def ring_wheel_parts():
+    """Independent wheels/axles, each axle radial and perpendicular to travel."""
+    cx, cy = POS_DOME
+    out = []
+    for k in range(8):
+        for rr, rc, dz, offset in support_roller_specs():
+            th = k * 45 + offset
+            wheel = cq.Workplane('YZ').circle(rr).extrude(ROLLER_WIDTH / 2, both=True)
+            axle = cq.Workplane('YZ').circle(ROLLER_AXLE_RADIUS).extrude(1.2, both=True)
+            out.append(wheel.union(axle).rotate((0,0,0),(0,0,1),th)
+                       .translate((*_ring_polar(cx,cy,rc,th),RING_Z+dz+BASE_H)).val())
+    return out
 
 
 def build_ring_rollers():
-    """24 只独立圆柱滚轮（半径 rr、轴宽约 1.25 rr，带两端伸出轮轴）。
+    return compound_of(ring_wheel_parts())
 
-    轮轴沿圆周切线方向，轮面为径向-竖直平面；与环管外壁、轭环弦杆的
-    接触半径与 support_roller_specs() 共用同一数据源。材质单独设为亮钢色。
-    """
+
+def build_ring_track():
+    """Continuous underside running rail; narrow neck attaches to torus shell."""
+    z = RING_Z - RING_TUBE - 1.4 + BASE_H
+    rail = cq.Workplane('XY').circle(RING_R+2.5).circle(RING_R-2.5).extrude(.8)
+    neck = (cq.Workplane('XY').circle(RING_R+1.0).circle(RING_R-1.0)
+            .extrude(1.2).translate((0,0,.8)))
+    return rail.union(neck).translate((*POS_DOME,z)).val()
+
+
+def ring_bogie_parts():
+    """Fixed radial cantilevers, triangulated braces and bored bearing cheeks."""
     cx, cy = POS_DOME
-    parts = []
+    outer_r = RING_R+RING_TUBE+m(6)
+    out=[]
     for k in range(8):
-        for (rr, rc, dz, th_off) in support_roller_specs():
-            th = 45.0 * k + th_off
-            width = rr * 1.25
-            body = (cq.Workplane("YZ").circle(rr).extrude(width)
-                    .translate((-width / 2.0, 0, 0)))
-            boss = (cq.Workplane("YZ").circle(rr * 0.34).extrude(width + 3.2)
-                    .translate((-(width + 3.2) / 2.0, 0, 0)))
-            wheel = (body.union(boss)
-                     .rotate((0, 0, 0), (0, 0, 1), th + 90.0)
-                     .translate((*_ring_polar(cx, cy, rc, th), RING_Z + dz)))
-            parts.append(wheel.val())
-    return compound_of(parts)
+        for rr, rc, dz, offset in support_roller_specs():
+            th = k*45+offset
+            zw = RING_Z+dz+BASE_H
+            zb = zw-1.5
+            local = cq.Workplane('XY').box(outer_r-rc+2.4,1.0,.65).translate(((outer_r-rc)/2,0,zb-zw-.325))
+            for side in (-1,1):
+                # Journal sleeve bore has ideal tangency to the shaft.
+                cheek = cq.Workplane('XY').box(.45,1.6,1.95).translate((side*.85,0,-.525))
+                hole = cq.Workplane('YZ').circle(ROLLER_AXLE_RADIUS).extrude(2,both=True)
+                local=local.union(cheek.cut(hole))
+            for sign in (-1,1):
+                local=local.union(strut((outer_r-rc,0,-1.5),(outer_r-rc,0,RING_Z-m(5.5)+BASE_H-zw),.35))
+                if sign==1:
+                    local=local.union(strut((1.15,0,-1.5),(outer_r-rc,0,RING_Z-m(5.5)+BASE_H-zw),.28))
+            out.append(local.rotate((0,0,0),(0,0,1),th).translate((*_ring_polar(cx,cy,rc,th),zw)).val())
+    return out
+
 
 def build_hi_support(include_rollers=True):
     """居住环的支承体系：塔 → 静态轭环 → 滚轮 → 转环；中央回转支承。"""
@@ -1372,7 +1384,9 @@ def build_hi_support(include_rollers=True):
     c = compound_of(parts)
     out = [("轭环支承", c.translate((0, 0, BASE_H)))]
     if include_rollers:
-        out.append(("滚轮", build_ring_rollers().translate((0, 0, BASE_H))))
+        out.extend([("滚轮", build_ring_rollers()),
+                    ("环形跑道", build_ring_track()),
+                    ("滚轮支座", compound_of(ring_bogie_parts()))])
     return out
 
 

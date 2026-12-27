@@ -2,7 +2,7 @@ from pathlib import Path
 import os,sys
 os.chdir(Path(__file__).resolve().parents[1]);sys.path.insert(0,'src')
 import mars_outpost as m
-out=Path('exports/v3/variants');out.mkdir(exist_ok=True)
+out=Path(os.environ.get('OUTPOST_VARIANTS_DIR','exports/v3/variants'));out.mkdir(parents=True,exist_ok=True)
 base={fn:fn() for fn in m.BUILDERS if fn not in (m.build_dome,m.build_hi_support)}
 for i,r in enumerate([44,46.7,49.3,52,54.7,57.3,60]):
  m.RING_R=r;scene=m.cq.Assembly();detail=m.cq.Assembly()

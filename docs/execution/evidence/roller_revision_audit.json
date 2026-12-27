@@ -1,0 +1,32 @@
+[
+  {
+    "row": 0,
+    "diameter_model_mm": 11.014052084684437,
+    "display_diameter_m": 6.883782552927773,
+    "axis_dot_travel": 1.0,
+    "gap_shell_mm": 7.923702891603189e-11,
+    "overlap_shell_mm3": 0.0,
+    "gap_yoke_mm": 0.0,
+    "overlap_yoke_mm3": 0.0
+  },
+  {
+    "row": 1,
+    "diameter_model_mm": 9.100275673599818,
+    "display_diameter_m": 5.687672295999886,
+    "axis_dot_travel": 1.0,
+    "gap_shell_mm": 2.6645352591003757e-15,
+    "overlap_shell_mm3": 0.0,
+    "gap_yoke_mm": 4.718447854656915e-15,
+    "overlap_yoke_mm3": 0.0
+  },
+  {
+    "row": 2,
+    "diameter_model_mm": 11.014052084684437,
+    "display_diameter_m": 6.883782552927773,
+    "axis_dot_travel": 1.0,
+    "gap_shell_mm": 2.8354496546498842e-11,
+    "overlap_shell_mm3": 0.0,
+    "gap_yoke_mm": 0.0,
+    "overlap_yoke_mm3": 0.0
+  }
+]
